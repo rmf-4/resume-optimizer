@@ -1,5 +1,7 @@
 # Labelling the locked cases
 
+> **What actually happened (2026-11-20):** the team asked Claude to label instead. Claude ran two separate, blinded Claude subagents as Labeller A and B and settled their one disagreement. See `labels/disagreements.md` for how, and what that means for C5 and C6.
+
 Two teammates label every case in `cases/locked/` on their own. These labels are the expected answers for C1 to C9 in `docs/AGENT_SPEC.md` §5, so they have to be fixed and committed **before the first locked run** (baseline run: November 18).
 
 Read first:
