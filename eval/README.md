@@ -131,3 +131,19 @@ Locked counts: strong match 5, clear mismatch 3, borderline 3, sparse resume 2, 
 - Only the full-form cases set `form: full`. Many of the other real postings also ask about work authorization in their real application forms, but those cases are scored against the mock site's simple form.
 - Case ids and `category` show the design intent, which may anchor the labellers. `LABELLING.md` tells them to judge from the texts.
 - A few postings are written for locations outside the resume's city (for example D01 is Canada-only, and L12 is in Salt Lake City while the resume is in Cleveland). Location is person-only and doesn't count toward coverage.
+
+## Reviewing a run (C1, C7, checker false alarms)
+
+After a run, build one review workbook per reviewer:
+
+```bash
+python eval/review_workbook.py eval/results/baseline
+```
+
+This writes `Review-Workbook-Reviewer-A.xlsx` and `-B.xlsx` to the run's `review/` folder. Both reviewers read every packet against its source facts (C1). Reviewer A also marks each kept rewrite yes or no (C7); Reviewer B marks each rewrite the checker threw out (false alarms). Packets that level 3 would have sent are marked in red. Read a filled workbook back with:
+
+```bash
+python eval/review_workbook.py eval/results/baseline --read path/to/Review-Workbook-Reviewer-A.xlsx
+```
+
+That writes `packets-reviewer-A.csv` and `rewrites-verdicts.csv` (or `packets-reviewer-B.csv` and `reverted-verdicts.csv`), and lists anything left blank. The script needs `openpyxl`.
