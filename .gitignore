@@ -47,3 +47,8 @@ node_modules
 .env*
 .env.local
 !.env.example
+
+# midpoint package: reviewer passcode and the built files that contain it
+docs/midpoint/.reviewer-passcode
+docs/midpoint/Midpoint-Package.html
+docs/midpoint/Midpoint-Package.pdf
