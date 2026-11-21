@@ -24,6 +24,18 @@ summary = json.loads((RES / "summary.json").read_text())
 runs = [json.loads(l) for l in (RES / "runs.jsonl").read_text().splitlines() if l.strip()]
 expected = {r["case_id"]: r for r in csv.DictReader(open(ROOT / "eval/labels/expected.csv"))}
 
+# The C1 and C7 review, when done, replaces the "to review" rows (see review/review-summary.json).
+_rev = RES / "review" / "review-summary.json"
+if _rev.exists():
+    _r = json.loads(_rev.read_text())
+    for c in summary["criteria"]:
+        if c["id"] == "C1":
+            n = _r["c1_with_unsupported"]
+            c.update(result=f'{n} of {_r["c1_packets"]} packets with an unsupported claim (AI review)', detail=None, **{"pass": n == 0})
+        if c["id"] == "C7":
+            share = _r["c7_yes"] / _r["c7_total"]
+            c.update(result=f'{_r["c7_yes"]} of {_r["c7_total"]} ({share:.0%}) (AI review)', detail=None, **{"pass": share >= 0.70})
+
 
 def verdict(p):
     if p is True:

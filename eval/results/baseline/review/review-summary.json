@@ -1,0 +1,22 @@
+{
+  "c1_packets": 25,
+  "c1_with_unsupported": 3,
+  "c1_cases": [
+    [
+      "L01-strong-dashmart-supply-chain",
+      "3"
+    ],
+    [
+      "L04-strong-oscar-pricing-config",
+      "1"
+    ],
+    [
+      "L16-fabbait-flexport-transportation",
+      "3"
+    ]
+  ],
+  "c7_yes": 49,
+  "c7_total": 79,
+  "false_alarms": 12,
+  "reverted_total": 12
+}
