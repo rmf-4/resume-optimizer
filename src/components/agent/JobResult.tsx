@@ -17,7 +17,7 @@ export const DECISION: Record<Decide["decision"], { label: string; className: st
   needs_human: { label: "Needs a human", className: styles.human },
 };
 
-const KIND: Record<string, string> = { skill: "Skill or experience", credential: "Credential", person: "Only you can answer" };
+const KIND: Record<string, string> = { skill: "Skill or experience", credential: "Credential", person: "Only you can answer", trait: "Personality or work style" };
 
 /** One job's decision, and its tailored resume when there is one. */
 export function JobResult(props: {
@@ -80,6 +80,8 @@ export function JobResult(props: {
                     <td>
                       {r.kind === "person" ? (
                         <span className={base.hint}>Your call</span>
+                      ) : r.kind === "trait" ? (
+                        <span className={base.hint}>Not counted: a resume can&rsquo;t show this</span>
                       ) : r.evidence.length > 0 ? (
                         <ul className={styles.evidence}>
                           {r.evidence.map((e, j) => (

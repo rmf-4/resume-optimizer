@@ -121,6 +121,62 @@ describe("REQ-AG-10 / REQ-AG-11 forced hand-offs", () => {
   });
 });
 
+describe("A-67 personality and work-style requirements", () => {
+  const trait = (quote: string) => req(quote, { kind: "trait" });
+
+  it("test_traits_left_out_of_coverage", () => {
+    // The L10 baseline failure: every concrete requirement met, six personality lines unmet.
+    const requirements = [
+      ...musts(6, 6),
+      trait("Strong communication, team-working, quantitative and analytical skills"),
+      trait("Intellectual curiosity, a collaborative work style"),
+      trait("Comfort managing multiple workstreams simultaneously"),
+      trait("A bias toward proactive insight over reactive reporting"),
+      trait("Ability to operate independently"),
+      trait("Comfort with ambiguity"),
+    ];
+    const r = decide({ requirements, warnings: [] });
+    expect(r.coverage).toBe(1);
+    expect(r.mustHaves).toBe(6);
+    expect(r.decision).toBe("apply");
+    expect(r.gaps).toEqual([]);
+    expect(r.traits).toHaveLength(6);
+    expect(r.reasons.join(" ")).toMatch(/6 personality or work-style lines weren't counted/);
+  });
+
+  it("test_traits_are_not_person_only", () => {
+    // Person-only items stop level 3; traits must not.
+    const r = decide({ requirements: [...musts(4, 4), trait("Comfort with ambiguity"), req("Based in our NYC office", { kind: "person" })], warnings: [] });
+    expect(r.personOnly).toEqual(["Based in our NYC office"]);
+    expect(r.traits).toEqual(["Comfort with ambiguity"]);
+  });
+
+  it("test_traits_do_not_make_up_the_minimum", () => {
+    const r = decide({ requirements: [...musts(2, 2), trait("Team player"), trait("Curious"), trait("Self-motivated")], warnings: [] });
+    expect(r.decision).toBe("needs_human");
+    expect(r.reasons.join(" ")).toMatch(/fewer than 3/i);
+  });
+
+  it("test_trait_with_a_number_is_counted_as_a_skill", () => {
+    const raw = {
+      requirements: [
+        { quote: "4+ years in supply chain analytics or operations", priority: "must", kind: "trait", evidence: [], key_terms: [] },
+        { quote: "Strong stakeholder management and cross-functional collaboration skills", priority: "must", kind: "trait", evidence: [], key_terms: [] },
+      ],
+    };
+    const v = validateDecide(raw, { posting: JOB_DESCRIPTION, source: RESUME_TEXT });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.requirements.map((r) => r.kind)).toEqual(["skill", "trait"]);
+  });
+
+  it("test_decide_prompt_defines_traits", () => {
+    const p = buildDecidePrompt({ posting: JOB_DESCRIPTION, source: RESUME_TEXT });
+    expect(p.system + p.user).toMatch(/"trait" for personality, attitude, mindset/);
+    expect(p.system + p.user).toMatch(/never a trait/);
+  });
+});
+
 describe("decide run", () => {
   const input = {
     resume: `Jordan Lee · jordan.lee@example.com · (412) 555-0100\n${RESUME_TEXT}`,

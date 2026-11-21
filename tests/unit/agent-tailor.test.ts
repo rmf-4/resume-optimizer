@@ -333,6 +333,19 @@ describe("REQ-AG-13 tailor run", () => {
     expect(p.user).not.toContain("@");
   });
 
+  it("test_traits_are_never_tailor_gaps", async () => {
+    const d = await decided();
+    const withTrait = {
+      ...d,
+      decision: "apply" as const,
+      requirements: [...d.requirements, { quote: "A growth mindset and a can-do attitude", priority: "must" as const, kind: "trait" as const, evidence: [], key_terms: [] }],
+    };
+    const model = stub({ type: "output", data: { rewrites: [], lead_bullet_ids: [] } });
+    await runTailor(input, withTrait, model);
+    expect(model.tailorCalls).toBe(1);
+    expect(model.lastUser).not.toContain("growth mindset");
+  });
+
   it("test_simulated_tailor_runs_end_to_end", async () => {
     const d = { ...(await decided()), decision: "apply" as const };
     const out = await runTailor(input, d, simulatedModel);

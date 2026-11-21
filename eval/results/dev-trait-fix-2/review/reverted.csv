@@ -1,0 +1,2 @@
+"case_id","run","original","rewrite","reasons","was_actually_true (yes/no)","reviewer","notes"
+"D01-strong-instacart-lifecycle","1","Used ChatGPT to draft a first version of the team's QA checklist, which the lifecycle manager then edited","Drafted the team's first QA checklist version with AI (ChatGPT); the lifecycle manager then edited it","new_name: AI"

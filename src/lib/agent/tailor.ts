@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { containsPhrase, countPhrase, findBullets, tokenize, type Bullet } from "@/lib/text";
 import { baseStem, check, contentStems, type CheckInput, type Finding, type FindingType } from "./check";
-import { normalizeQuote, type Requirement } from "./decide";
+import { isCheckable, normalizeQuote, type Requirement } from "./decide";
 import { trustedNotes } from "./factsPrompt";
 import { neutralize } from "./prompt";
 import { redactContacts } from "./redact";
@@ -584,7 +584,8 @@ export async function runTailor(
   }
   const { cleaned } = scanInputs(input);
   const bullets = findBullets(cleaned.resume);
-  const nonPerson = decided.requirements.filter((r) => r.kind !== "person");
+  // Only requirements a resume can show feed the tailor: traits are never gaps to fill or words to echo (A-67).
+  const nonPerson = decided.requirements.filter(isCheckable);
   const metReqs: Requirement[] = nonPerson.filter((r) => r.evidence.length > 0);
   const met: MetRequirement[] = metReqs.map((r) => ({ quote: r.quote, evidence: r.evidence, keyTerms: r.key_terms }));
   const gaps = nonPerson.filter((r) => r.evidence.length === 0).map((r) => r.quote);

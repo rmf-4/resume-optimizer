@@ -20,6 +20,7 @@ const STOP = new Set(
 
 const BULLET = /^\s*[•▪◦‣∙·●\-*–—]\s+/;
 const PERSON = /authori[sz]|sponsor|relocat|salary|compensation expectation|background check|clearance|citizenship|willing(?:ness)? to travel|drug (?:test|screen)|on-?site|in-office|commut/i;
+const TRAIT = /\b(?:team player|mindset|attitude|curio(?:us|sity)|self-?(?:motivated|starter)|comfort(?:able)? with ambiguity|attention to detail|communication skills|bias (?:to|toward)|passion(?:ate)?|growth mindset)\b/i;
 const CREDENTIAL = /\b(?:degree|bachelor'?s?|master'?s?|mba|ph\.?d|associates?|certifi\w*|licen[cs]\w*|cpa|pmp|cfa|series \d+)\b/i;
 const NICE = /\b(?:plus|preferred|bonus|nice to have|desired|ideally)\b/i;
 
@@ -76,9 +77,9 @@ export function simulateDecide(ctx: DecideContext): { requirements: Requirement[
     for (const part of text.split(/;\s*/)) {
       const quote = part.replace(/[.;,:]+$/, "").trim();
       if (quote.length < 3) continue;
-      const kind = PERSON.test(quote) ? "person" : CREDENTIAL.test(quote) ? "credential" : "skill";
+      const kind = PERSON.test(quote) ? "person" : TRAIT.test(quote) && !/\d/.test(quote) ? "trait" : CREDENTIAL.test(quote) ? "credential" : "skill";
       const priority = section === "pref" || NICE.test(quote) ? "nice" : "must";
-      requirements.push({ quote, priority, kind, evidence: kind === "person" ? [] : evidenceFor(quote, sourceLines), key_terms: [] });
+      requirements.push({ quote, priority, kind, evidence: kind === "person" || kind === "trait" ? [] : evidenceFor(quote, sourceLines), key_terms: [] });
     }
   }
   return { requirements };

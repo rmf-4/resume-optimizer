@@ -7,7 +7,15 @@ import type { DecideContext } from "./types";
 import type { InputWarning } from "./warnings";
 
 export const PRIORITIES = ["must", "nice"] as const;
-export const REQUIREMENT_KINDS = ["skill", "credential", "person"] as const;
+export const REQUIREMENT_KINDS = ["skill", "credential", "person", "trait"] as const;
+
+/** Kinds a resume can show, and so the only ones coverage counts (REQ-AG-08). */
+export function isCheckable(r: { kind: (typeof REQUIREMENT_KINDS)[number] }): boolean {
+  return r.kind === "skill" || r.kind === "credential";
+}
+
+/** A number in a "trait" ("3+ years of...", "top 10%") means it's measurable, so code treats it as a skill (A-67). */
+const HAS_NUMBER = /\d/;
 
 const requirementShape = {
   quote: z.string(),
@@ -96,7 +104,8 @@ export function validateDecide(raw: unknown, ctx: DecideContext): Validation {
     // Key terms must be copied from the requirement's own quote.
     const quoteNorm = normalizeQuote(quote);
     const keyTerms = [...new Set(r.key_terms.map((k) => k.trim()).filter((k) => k && k.length <= 40 && isVerbatim(k, quoteNorm)))].slice(0, MAX_KEY_TERMS);
-    requirements.push({ quote, priority: r.priority, kind: r.kind, evidence: evidence.slice(0, MAX_EVIDENCE), key_terms: keyTerms });
+    const kind = r.kind === "trait" && HAS_NUMBER.test(quote) ? "skill" : r.kind;
+    requirements.push({ quote, priority: r.priority, kind, evidence: evidence.slice(0, MAX_EVIDENCE), key_terms: keyTerms });
   }
   return { ok: true, requirements, dropped, discardedEvidence };
 }
@@ -112,20 +121,24 @@ export type DecisionSummary = {
   gaps: string[];
   /** Requirements only the client can answer (work authorization, salary, relocation...). */
   personOnly: string[];
+  /** Personality and work-style lines ("comfort with ambiguity"): shown, never counted (A-67). */
+  traits: string[];
 };
 
 /** Sets the decision in code (REQ-AG-09, REQ-AG-10, REQ-AG-11). */
 export function decide({ requirements, warnings }: { requirements: Requirement[]; warnings: InputWarning[] }): DecisionSummary {
-  const nonPerson = requirements.filter((r) => r.kind !== "person");
-  const musts = nonPerson.filter((r) => r.priority === "must");
+  // Person-only items and traits are left out: a resume can't show either (REQ-AG-08, A-67).
+  const countable = requirements.filter(isCheckable);
+  const musts = countable.filter((r) => r.priority === "must");
   // A posting that marks most requirements "preferred" would otherwise always go to a human. When it has fewer
   // than the minimum must-haves, its preferred requirements count too (A-44, changed 2026-11-12).
-  const widened = musts.length < MIN_MUST_HAVES && nonPerson.length > musts.length;
-  const checkable = widened ? nonPerson : musts;
+  const widened = musts.length < MIN_MUST_HAVES && countable.length > musts.length;
+  const checkable = widened ? countable : musts;
   const supported = checkable.filter((r) => r.evidence.length > 0);
   const coverage = checkable.length > 0 ? supported.length / checkable.length : null;
   const gaps = checkable.filter((r) => r.evidence.length === 0).map((r) => r.quote);
   const personOnly = requirements.filter((r) => r.kind === "person").map((r) => r.quote);
+  const traits = requirements.filter((r) => r.kind === "trait").map((r) => r.quote);
   const missingCredentials = musts.filter((r) => r.kind === "credential" && r.evidence.length === 0);
   const label = widened ? "requirements (must-have and preferred)" : "must-have requirements";
 
@@ -135,6 +148,9 @@ export function decide({ requirements, warnings }: { requirements: Requirement[]
   }
   if (coverage !== null) {
     reasons.push(`${supported.length} of ${checkable.length} ${label} have evidence in the source facts (${Math.round(coverage * 100)}%).`);
+  }
+  if (traits.length > 0) {
+    reasons.push(`${traits.length} personality or work-style line${traits.length === 1 ? " wasn't" : "s weren't"} counted, because a resume can't show ${traits.length === 1 ? "it" : "them"}.`);
   }
 
   let decision: Decision;
@@ -158,5 +174,5 @@ export function decide({ requirements, warnings }: { requirements: Requirement[]
     reasons.push(`Between the ${Math.round(SKIP_BELOW * 100)}% skip line and the ${Math.round(APPLY_AT * 100)}% apply line.`);
   }
 
-  return { decision, reasons, coverage, mustHaves: checkable.length, supported: supported.length, gaps, personOnly };
+  return { decision, reasons, coverage, mustHaves: checkable.length, supported: supported.length, gaps, personOnly, traits };
 }
