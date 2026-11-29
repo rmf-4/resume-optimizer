@@ -1,0 +1,15 @@
+{
+  "id": "U03-unseen-robinhood-ar-ops",
+  "category": "borderline",
+  "group": "unseen",
+  "resume": "eval/resumes/jules-penhallow-payments-ops.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://boards.greenhouse.io/robinhood/jobs/8379685?t=gh_src=&gh_jid=8379685",
+  "retrieved": "2026-11-28",
+  "modified": false,
+  "modification": null,
+  "designer_intent": "Bank payment operations specialist (reconciliations, exceptions, SOPs) against an accounts receivable operations role that asks for 2-3 years of AR experience and Oracle ERP, neither of which the resume shows.",
+  "source_api_url": "https://boards-api.greenhouse.io/v1/boards/robinhood/jobs/8379685?questions=true",
+  "company": "Robinhood"
+}

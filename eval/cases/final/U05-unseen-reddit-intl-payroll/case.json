@@ -1,0 +1,15 @@
+{
+  "id": "U05-unseen-reddit-intl-payroll",
+  "category": "clear_mismatch",
+  "group": "unseen",
+  "resume": "eval/resumes/avery-quillstone-supply-chain.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://job-boards.greenhouse.io/reddit/jobs/8192369",
+  "retrieved": "2026-11-28",
+  "modified": false,
+  "modification": null,
+  "designer_intent": "Supply chain analyst against an international payroll role (Workday Payroll, equity taxation, 3-5 years of payroll). Shares only Excel and SOP writing.",
+  "source_api_url": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs/8192369?questions=true",
+  "company": "Reddit"
+}

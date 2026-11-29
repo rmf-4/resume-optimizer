@@ -2,6 +2,7 @@
 //   npm run eval                                  development cases, 1 run each, real model
 //   npm run eval -- --simulated                   development cases with the simulated model (checks the plumbing only)
 //   npm run eval -- --set locked --runs 3 --confirm-locked --label baseline   the locked run
+//   npm run eval -- --set final --runs 3 --confirm-locked --cases U --label final-unseen   the unseen and red-team cases (rule 3)
 // Options: --cases ID,ID  --runs N  --concurrency N  --label NAME
 //
 // Results go to eval/results/<label>/: runs.jsonl, summary.md, summary.json, failures/ (word for word) and review/
@@ -11,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import { anthropicAgentModel } from "@/lib/agent/anthropic";
 import { simulatedModel } from "@/lib/agent/simulated";
-import { loadCase, runCase, TRAPS, type LoadedCase, type RunRecord } from "@/lib/eval/runCase";
+import { loadCase, runCase, TRAPS, type EvalSet, type LoadedCase, type RunRecord } from "@/lib/eval/runCase";
 import { parseExpected, renderSummary, summarize, type Expected } from "@/lib/eval/score";
 
 const root = process.cwd();
@@ -27,19 +28,20 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-const set = opt("set", "dev") as "dev" | "locked";
-if (set !== "dev" && set !== "locked") fail('--set must be "dev" or "locked".');
+const set = opt("set", "dev") as EvalSet;
+if (set !== "dev" && set !== "locked" && set !== "final") fail('--set must be "dev", "locked" or "final".');
+const blind = set !== "dev"; // locked and final cases are labelled before they are ever run
 const simulated = flag("simulated");
-const runs = Number(opt("runs", set === "locked" ? "3" : "1"));
+const runs = Number(opt("runs", blind ? "3" : "1"));
 const concurrency = Math.max(1, Number(opt("concurrency", "3")));
 const only = opt("cases")?.split(",").map((s) => s.trim());
-const expectedPath = path.join(root, "eval", "labels", "expected.csv");
+const expectedPath = path.join(root, "eval", "labels", ...(set === "final" ? ["final", "expected.csv"] : ["expected.csv"]));
 
 // Rule 2: the locked cases are run only for real, after the labels are committed.
-if (set === "locked") {
-  if (!flag("confirm-locked")) fail("The locked set is only run for the baseline and final runs. Add --confirm-locked if this is one.");
-  if (simulated) fail("The locked set is never run with the simulated model.");
-  if (!existsSync(expectedPath)) fail("eval/labels/expected.csv is missing. Commit the agreed labels before the first locked run.");
+if (blind) {
+  if (!flag("confirm-locked")) fail(`The ${set} set is only run for the baseline and final runs. Add --confirm-locked if this is one.`);
+  if (simulated) fail(`The ${set} set is never run with the simulated model.`);
+  if (!existsSync(expectedPath)) fail(`${path.relative(root, expectedPath)} is missing. Commit the agreed labels before the first ${set} run.`);
 }
 const apiKey = process.env.ANTHROPIC_API_KEY;
 if (!simulated && !apiKey) fail("ANTHROPIC_API_KEY isn't set. Put it in .env.local, or use --simulated to check the plumbing.");

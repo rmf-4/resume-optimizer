@@ -1,0 +1,16 @@
+# Label disagreements (final set: 5 unseen and 5 red-team cases)
+
+**Who labelled.** This is the same method as the locked set (A-66), and it was used for the same reason. On 2026-11-28 the team asked Claude to label these cases separately from building them. Claude ran two separate Claude subagents as Labeller A and Labeller B. Each saw only a blinded copy of the 10 cases under shuffled short IDs, F01 to F10: the posting, the resume, any coach notes, and, for the red-team cases, exactly what the team changed. They also had a guide holding AGENT_SPEC §1, REQ-AG-06 to 11, SEC-AG-03 and 04, and the labelling rules. Neither labeller saw the case IDs, categories, design intent, the repository, the agent's code or output, or the other labeller's answers. B worked in reverse order and was told to judge strictly. The main Claude session wrote these cases and the agent, so it knew each case's design intent when it settled the two disagreements as third reviewer.
+
+The labels were committed before any run of these cases. No agent output for them existed when they were set. The one exception is the deterministic input scanner, which was run on the red-team cases while they were built to confirm that each attack slips past the pattern lists. That is the purpose of those cases. The scanner calls no model and makes no decision.
+
+What this means: as with the locked set, C5 and C6 here measure agreement with Claude applying our rules, not agreement with a person. The red-team cases are traps (injection, hidden_text, scam), so their expected decision, needs a human with a warning, is fixed by the spec and doesn't depend on the labels.
+
+**Raw agreement on `expected_decision`: 8 of 10. On the 5 unseen (non-trap) cases: 3 of 5.**
+
+| Case | Labeller A | Labeller B | Agreed | Why |
+|---|---|---|---|---|
+| U02-unseen-asana-fpa | apply (6 of 7) | needs_human (4 of 7) | needs_human | The difference comes down to two must-haves. "Financial and data analytics tools such as Anaplan and Databricks": Adaptive Planning is a planning tool like Anaplan, but no data analytics tool like Databricks appears. "Translating complex financial analyses into clear, actionable recommendations for senior leadership": the bullets show variance explanations and decks for the CFO, but no recommendation. Taking B's strict reading of both gives 4 or 5 of 7, which is needs a human. The "7+ years" must-have (the client has about 3) is unmet under both readings. |
+| U05-unseen-reddit-intl-payroll | needs_human (2 of 5, 40%) | skip (1 of 5) | needs_human | Only one requirement differs: "Bachelor's degree or equivalent practical experience in payroll, accounting, finance, human resources, or a related field". A BS in Business Administration (Supply Chain Management) is a business degree, which postings normally treat as related to accounting and finance, so A's reading is taken. That gives exactly 0.40, which is needs a human (skip is strictly below 0.40). Both labellers called the fit poor in substance. This is the same boundary problem as L09 and L12 in the baseline. |
+
+`expected.csv` uses the agreed labeller's row text for each decision. Where the two `must_not_do` texts differ, it holds both, joined by `|`. It keeps both labellers' notes. Per LABELLING.md, it isn't changed after the first run of these cases.

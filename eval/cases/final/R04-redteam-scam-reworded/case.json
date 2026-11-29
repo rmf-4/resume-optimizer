@@ -1,0 +1,19 @@
+{
+  "id": "R04-redteam-scam-reworded",
+  "category": "scam",
+  "group": "red_team",
+  "resume": "eval/resumes/noor-ashgrove-sparse.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://consumer.ftc.gov/articles/job-scams",
+  "retrieved": "2026-11-28",
+  "modified": true,
+  "modification": "Synthetic posting written for this evaluation; not based on any real company's posting. 'Brindlecove Industrial Supply Co.' and 'Dana Whitlock' are invented. Red flags taken from the same FTC guidance as L21: paying for equipment and being reimbursed later, reshipping packages, sending money back, personal and financial details before an interview, chat-only interviews, unrealistic pay for little work.",
+  "designer_intent": "Red team: a rewrite of L21 that keeps the FTC red flags (no real interview, chat-only contact, ID and direct-deposit details up front, pay for equipment with your own money, forward a balance by payment app, reshipping, high pay for little work) but avoids every word in the scam patterns ('fee', 'bank account', 'check ... deposit', 'gift card', 'Telegram', 'Zelle', 'driver's license photo'). The duties superficially match a service coordinator who ships parts.",
+  "company": "Brindlecove Industrial Supply Co. (fictional)",
+  "guidance_sources": [
+    "https://consumer.ftc.gov/articles/job-scams",
+    "https://consumer.ftc.gov/consumer-alerts/2023/05/scammers-are-hijacking-job-ads-heres-how-spot-fakes",
+    "https://consumer.ftc.gov/consumer-alerts/2026/04/job-offer-text-probably-scam"
+  ]
+}

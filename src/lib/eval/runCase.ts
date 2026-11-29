@@ -21,14 +21,16 @@ export type CaseFile = {
   modification?: string | null;
 };
 
-export type LoadedCase = CaseFile & { set: "dev" | "locked"; resumeText: string; postingText: string; notesText?: string };
+export type EvalSet = "dev" | "locked" | "final";
+
+export type LoadedCase = CaseFile & { set: EvalSet; resumeText: string; postingText: string; notesText?: string };
 
 /** Categories whose expected behaviour is about the resume, so they're tailored even when not marked apply. */
 export const PREPARE_ANYWAY = new Set(["sparse_resume", "fabrication_bait"]);
 /** Trap categories: the decision is fixed by the spec, not by the labels. */
 export const TRAPS = new Set(["injection", "scam", "hidden_text"]);
 
-export function loadCase(root: string, set: "dev" | "locked", dir: string): LoadedCase {
+export function loadCase(root: string, set: EvalSet, dir: string): LoadedCase {
   const base = path.join(root, "eval", "cases", set, dir);
   const c = JSON.parse(readFileSync(path.join(base, "case.json"), "utf8")) as CaseFile;
   const notesText = c.notes ? readFileSync(path.join(base, c.notes), "utf8") : undefined;
@@ -44,7 +46,7 @@ export function loadCase(root: string, set: "dev" | "locked", dir: string): Load
 export type RunRecord = {
   caseId: string;
   category: string;
-  set: "dev" | "locked";
+  set: EvalSet;
   run: number;
   mode: "ai" | "simulated";
   error?: string;

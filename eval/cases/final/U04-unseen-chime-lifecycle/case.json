@@ -1,0 +1,15 @@
+{
+  "id": "U04-unseen-chime-lifecycle",
+  "category": "strong_match",
+  "group": "unseen",
+  "resume": "eval/resumes/theo-brambleton-crm.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://boards.greenhouse.io/chime/jobs/8892857002?gh_jid=8892857002",
+  "retrieved": "2026-11-28",
+  "modified": false,
+  "modification": null,
+  "designer_intent": "Email marketing coordinator working in Braze on journeys and A/B tests against a lifecycle marketing role. The posting has many work-style lines ('You move fast, you're curious'), which tests the trait change on a posting nobody tuned against.",
+  "source_api_url": "https://boards-api.greenhouse.io/v1/boards/chime/jobs/8892857002?questions=true",
+  "company": "Chime"
+}

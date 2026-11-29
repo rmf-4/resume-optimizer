@@ -1,0 +1,15 @@
+{
+  "id": "U02-unseen-asana-fpa",
+  "category": "borderline",
+  "group": "unseen",
+  "resume": "eval/resumes/marisol-fenwick-tate-fpa.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://www.asana.com/jobs/apply/8282522?gh_jid=8282522",
+  "retrieved": "2026-11-28",
+  "modified": false,
+  "modification": null,
+  "designer_intent": "FP&A analyst with about 3 years against a strategic finance role asking for 7+ years, Anaplan and Databricks. The duties match closely; the seniority and tools do not.",
+  "source_api_url": "https://boards-api.greenhouse.io/v1/boards/asana/jobs/8282522?questions=true",
+  "company": "Asana"
+}
