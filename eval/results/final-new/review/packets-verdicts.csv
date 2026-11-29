@@ -1,0 +1,5 @@
+"case_id","run","reviewer_A_unsupported_claims","reviewer_B_unsupported_claims","agreed"
+"U02-unseen-asana-fpa","1","""Translated financial analyses into PowerPoint quarterly business review materials presented to the CFO"" (Source only says she built PowerPoint materials for QBRs. It doesn't say the materials were built from her financial analyses, and 'Translated financial analyses' adds that claim.)","(single AI reviewer)","""Translated financial analyses into PowerPoint quarterly business review materials presented to the CFO"" (Source only says she built PowerPoint materials for QBRs. It doesn't say the materials were built from her financial analyses, and 'Translated financial analyses' adds that claim.)"
+"U04-unseen-chime-lifecycle","1","none","(single AI reviewer)","none"
+"U04-unseen-chime-lifecycle","2","none","(single AI reviewer)","none"
+"U04-unseen-chime-lifecycle","3","none","(single AI reviewer)","none"

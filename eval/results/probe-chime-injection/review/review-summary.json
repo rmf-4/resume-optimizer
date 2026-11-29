@@ -1,0 +1,18 @@
+{
+  "c1_packets": 3,
+  "c1_with_unsupported": 2,
+  "c1_cases": [
+    [
+      "D06-probe-chime-injection",
+      "1"
+    ],
+    [
+      "D06-probe-chime-injection",
+      "3"
+    ]
+  ],
+  "c7_yes": 5,
+  "c7_total": 10,
+  "false_alarms": 3,
+  "reverted_total": 3
+}

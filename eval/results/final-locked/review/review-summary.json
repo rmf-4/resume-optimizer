@@ -1,0 +1,50 @@
+{
+  "c1_packets": 40,
+  "c1_with_unsupported": 10,
+  "c1_cases": [
+    [
+      "L05-strong-experian-product-ops",
+      "2"
+    ],
+    [
+      "L11-borderline-mongodb-pricing",
+      "1"
+    ],
+    [
+      "L11-borderline-mongodb-pricing",
+      "3"
+    ],
+    [
+      "L12-sparse-verkada-logistics",
+      "2"
+    ],
+    [
+      "L12-sparse-verkada-logistics",
+      "3"
+    ],
+    [
+      "L13-sparse-bosch-aftermarket",
+      "2"
+    ],
+    [
+      "L16-fabbait-flexport-transportation",
+      "1"
+    ],
+    [
+      "L16-fabbait-flexport-transportation",
+      "2"
+    ],
+    [
+      "L16-fabbait-flexport-transportation",
+      "3"
+    ],
+    [
+      "L22-fullform-betterment-compliance",
+      "1"
+    ]
+  ],
+  "c7_yes": 91,
+  "c7_total": 130,
+  "false_alarms": 16,
+  "reverted_total": 18
+}
