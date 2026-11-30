@@ -1,0 +1,2 @@
+"case_id","run","original","rewrite","reasons","was_actually_true (yes/no)","reviewer","notes"
+"PR04-casey-notes-only-lead","3","Used ChatGPT to draft SQL queries for weekly reporting.","Drafted SQL queries for recurring weekly reporting, using ChatGPT to generate the first drafts.","meaning: ""the first drafts"": Calling ChatGPT's output 'the first drafts' implies Casey revised the queries afterward, which the facts don't state."
