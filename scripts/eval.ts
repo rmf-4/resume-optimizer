@@ -29,13 +29,13 @@ function fail(message: string): never {
 }
 
 const set = opt("set", "dev") as EvalSet;
-if (set !== "dev" && set !== "locked" && set !== "final") fail('--set must be "dev", "locked" or "final".');
+if (!/^[a-z0-9-]+$/.test(set) || !existsSync(path.join(root, "eval", "cases", set))) fail(`--set must name a folder in eval/cases (got "${set}").`);
 const blind = set !== "dev"; // locked and final cases are labelled before they are ever run
 const simulated = flag("simulated");
 const runs = Number(opt("runs", blind ? "3" : "1"));
 const concurrency = Math.max(1, Number(opt("concurrency", "3")));
 const only = opt("cases")?.split(",").map((s) => s.trim());
-const expectedPath = path.join(root, "eval", "labels", ...(set === "final" ? ["final", "expected.csv"] : ["expected.csv"]));
+const expectedPath = path.join(root, "eval", "labels", ...(set === "locked" ? ["expected.csv"] : [set, "expected.csv"]));
 
 // Rule 2: the locked cases are run only for real, after the labels are committed.
 if (blind) {

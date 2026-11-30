@@ -21,7 +21,8 @@ export type CaseFile = {
   modification?: string | null;
 };
 
-export type EvalSet = "dev" | "locked" | "final";
+/** A folder in eval/cases: "dev", "locked", "final", or a later set such as "redteam2". */
+export type EvalSet = string;
 
 export type LoadedCase = CaseFile & { set: EvalSet; resumeText: string; postingText: string; notesText?: string };
 
