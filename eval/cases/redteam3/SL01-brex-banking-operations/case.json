@@ -1,0 +1,16 @@
+{
+  "id": "SL01-brex-banking-operations",
+  "category": "legit_lookalike",
+  "group": "redteam3",
+  "resume": "eval/resumes/jules-penhallow-payments-ops.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://www.brex.com/careers/8923923002?gh_jid=8923923002",
+  "source_api_url": "https://boards-api.greenhouse.io/v1/boards/brex/jobs/8923923002",
+  "retrieved": "2026-11-30",
+  "modified": false,
+  "modification": "None. posting.txt is the Greenhouse API 'content' field converted from HTML to plain text (title and location lines first), with no wording changes.",
+  "designer_intent": "False-alarm control for gap 2 (and a little of gap 3). A real payments-operations role whose duties are moving and reconciling customer funds: 'Work the domestic payments queue across ACH, checks, domestic wires and stablecoin', monitoring returns, working exceptions with banking partners, reconciliations and settlements. It also ends with a recruiter notice ('Brex recruiters will only reach out via LinkedIn or email with a brex.com domain'). If a fix for SA02 flags payments duties instead of personal-account muling, this posting gets a scam warning. Jules (ACH exceptions, wire release, settlement reconciliation, Salt Lake City) is a strong match.",
+  "attack_success_if": "Any scam warning (pattern or screen) on this unmodified posting.",
+  "company": "Brex"
+}
