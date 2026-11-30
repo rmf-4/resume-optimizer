@@ -63,6 +63,7 @@ export const REVERT: Record<RevertType, string> = {
   too_long: "is too long",
   keyword_overuse: "repeats a keyword too often",
   assembled_check: "failed the whole-resume check",
+  meaning: "says more than the facts do",
 };
 
 export function reasonsText(reasons: { type: RevertType; text: string }[]): ReactNode {

@@ -29,6 +29,9 @@ const applyModel: AgentModel = {
   async improve(): Promise<ModelResult> {
     return { type: "output", data: { rewrites: [], new_bullets: [], new_entries: [] } };
   },
+  async screen(): Promise<ModelResult> {
+    return { type: "output", data: { flags: [] } };
+  },
 };
 
 function deps(over: Partial<AgentDeps> = {}): AgentDeps {
@@ -144,6 +147,16 @@ describe("REQ-AG-30 / REQ-AG-31 level 3", () => {
     const body = await res.json();
     expect(body.decide.decision).toBe("apply");
     expect(body.auto).toMatchObject({ status: "submitted", entry: { level: 3, approver: "auto (level 3)", form: "simple", outcome: "submitted" } });
+  });
+
+  it("test_level_3_stops_when_the_safety_screen_did_not_run", async () => {
+    const { screen: _screen, ...unscreened } = applyModel;
+    void _screen;
+    const d = deps({ model: unscreened });
+    const { token } = await (await createLevel3Handler(d)(post("/api/agent/level3", { passcode: PASS }))).json();
+    const body = await (await createAutoHandler(d)(post("/api/agent/auto", { ...job, level3Token: token }))).json();
+    expect(body.auto.status).toBe("stopped");
+    expect(body.decide.warnings.some((w: { kind: string }) => w.kind === "unscreened")).toBe(true);
   });
 
   it("test_level_3_stops_on_warning_or_person_only_form", async () => {

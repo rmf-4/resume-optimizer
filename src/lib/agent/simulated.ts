@@ -144,4 +144,12 @@ export const simulatedModel: AgentModel = {
   async improve(_prompt, _signal, ctx): Promise<ModelResult> {
     return { type: "output", data: simulateImprove(ctx) };
   },
+  // The stand-in screen finds nothing and the stand-in meaning check passes everything: simulated runs never
+  // count as evidence (REQ-AG-40), and the pattern lists and code checker still run.
+  async screen(): Promise<ModelResult> {
+    return { type: "output", data: { flags: [] } };
+  },
+  async verify(_prompt, _signal, ctx): Promise<ModelResult> {
+    return { type: "output", data: { checks: ctx.rewrites.map((r) => ({ id: r.id, supported: true, unsupported_words: "", why: "" })) } };
+  },
 };

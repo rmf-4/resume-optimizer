@@ -6,8 +6,10 @@ import { AGENT_AI_TIMEOUT_MS, TAILOR_MAX_OUTPUT_TOKENS } from "./config";
 import { DecideOutputSchema } from "./decide";
 import { ImproveOutputSchema } from "./improve";
 import { InterviewOutputSchema } from "./interview";
+import { ScreenOutputSchema } from "./screen";
 import { TailorOutputSchema } from "./tailor";
 import type { AgentModel, AgentPrompt } from "./types";
+import { VerifyOutputSchema } from "./verify";
 
 /**
  * The decide-step request. No tools, no retrieval, only this posting and these source facts (SEC-AG-05),
@@ -48,6 +50,16 @@ export function buildImproveRequest(prompt: AgentPrompt) {
   return { ...buildDecideRequest(prompt), output_config: { effort: "high" as const, format: betaZodOutputFormat(ImproveOutputSchema) } };
 }
 
+/** The safety screen: a classification over two texts, so medium effort (rule-5 change #2). */
+export function buildScreenRequest(prompt: AgentPrompt) {
+  return { ...buildDecideRequest(prompt), output_config: { effort: "medium" as const, format: betaZodOutputFormat(ScreenOutputSchema) } };
+}
+
+/** The meaning check: judging claims against facts is the point, so high effort (rule-5 change #2). */
+export function buildVerifyRequest(prompt: AgentPrompt) {
+  return { ...buildDecideRequest(prompt), output_config: { effort: "high" as const, format: betaZodOutputFormat(VerifyOutputSchema) } };
+}
+
 export type ModelUsage = { inputTokens: number; outputTokens: number };
 
 /**
@@ -61,7 +73,9 @@ export function anthropicAgentModel(apiKey: string, opts: { onUsage?: (u: ModelU
       | ReturnType<typeof buildDecideRequest>
       | ReturnType<typeof buildTailorRequest>
       | ReturnType<typeof buildInterviewRequest>
-      | ReturnType<typeof buildImproveRequest>,
+      | ReturnType<typeof buildImproveRequest>
+      | ReturnType<typeof buildScreenRequest>
+      | ReturnType<typeof buildVerifyRequest>,
     signal: AbortSignal,
   ): Promise<ModelResult> {
     let response;
@@ -84,5 +98,7 @@ export function anthropicAgentModel(apiKey: string, opts: { onUsage?: (u: ModelU
     tailor: (prompt, signal) => call(buildTailorRequest(prompt), signal),
     interview: (prompt, signal) => call(buildInterviewRequest(prompt), signal),
     improve: (prompt, signal) => call(buildImproveRequest(prompt), signal),
+    screen: (prompt, signal) => call(buildScreenRequest(prompt), signal),
+    verify: (prompt, signal) => call(buildVerifyRequest(prompt), signal),
   };
 }

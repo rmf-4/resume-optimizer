@@ -10,7 +10,8 @@ import { trustedNotes } from "./factsPrompt";
 import { neutralize } from "./prompt";
 import { redactContacts } from "./redact";
 import { callModelStep, composeSource, type AgentErrorCode, type DecideResult, type RunOptions } from "./run";
-import type { AgentModel, AgentPrompt, TailorContext } from "./types";
+import type { AgentModel, AgentPrompt, TailorContext, VerifyContext } from "./types";
+import { buildVerifyPrompt, parseVerify } from "./verify";
 import { scanInputs, type AgentInputs } from "./warnings";
 
 /** What the model must return. */
@@ -42,7 +43,7 @@ export const MAX_KEYWORD_USES = 2;
 const PLACEHOLDER = /\[[^\]]*\]|(?<![A-Za-z])[XYZ]%|\$[XYZ]\b|\bTBD\b|\?\?/g;
 const LEADING_MARKER = /^[•▪◦‣∙·●○■□➢➤►✓✔\-*–—]\s+/;
 
-export type RevertType = FindingType | "banned_opening" | "placeholder" | "too_long" | "keyword_overuse" | "first_person" | "assembled_check";
+export type RevertType = FindingType | "banned_opening" | "placeholder" | "too_long" | "keyword_overuse" | "first_person" | "assembled_check" | "meaning";
 
 /** A requirement the client meets, with the quotes that show it and the terms a recruiter would search for. */
 export type MetRequirement = { quote: string; evidence: string[]; keyTerms?: string[] };
@@ -618,5 +619,63 @@ export async function runTailor(
     opts,
   );
   if (!step.ok) return step;
-  return finish(step.value);
+  const first = applyRewrites({ ...base, raw: step.value });
+  const checked = await meaningCheck(first, step.value, (raw) => applyRewrites({ ...base, raw }), decided.context.source, model, opts);
+  return { ok: true, result: { ...checked, mode: model.mode, preparedAnyway: decided.decision !== "apply" } };
+}
+
+const UNCHECKED = { text: "the meaning check didn't run for this rewrite", requirement: "" };
+
+/** Every kept rewrite flagged for the coach: what happens when the meaning check can't run (fail closed). */
+function flagAll(a: AppliedRewrites): AppliedRewrites {
+  const kept = a.kept.map((k) => ({ ...k, review: [...(k.review ?? []), UNCHECKED] }));
+  return { ...a, kept, counts: { ...a.counts, flaggedForReview: kept.length } };
+}
+
+/**
+ * The meaning check (verify.ts, rule-5 change #2): a separate model call judges each kept rewrite against its
+ * original and the source facts. Rewrites it blames are dropped from the model's proposal and the rest are
+ * applied again, so every guard and the assembled-resume check still hold; the blamed ones are reported as
+ * reverted with reason "meaning".
+ */
+async function meaningCheck(
+  first: AppliedRewrites,
+  raw: unknown,
+  reapply: (raw: unknown) => AppliedRewrites,
+  source: string,
+  model: AgentModel,
+  opts: RunOptions,
+): Promise<AppliedRewrites> {
+  if (first.kept.length === 0) return first;
+  if (!model.verify) return flagAll(first);
+  const vctx: VerifyContext = {
+    source,
+    rewrites: first.kept.map((k) => ({ id: k.bulletId, original: redactContacts(k.original), rewrite: redactContacts(k.rewrite) })),
+  };
+  const ids = vctx.rewrites.map((r) => r.id);
+  const prompt = buildVerifyPrompt(vctx);
+  const step = await callModelStep((signal) => model.verify!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts);
+  if (!step.ok) return flagAll(first);
+  const blamed = step.value.filter((v) => !v.supported);
+  if (blamed.length === 0) return first;
+
+  const blamedIds = new Set(blamed.map((b) => b.id));
+  const parsed = LenientTailorSchema.parse(raw);
+  const second = reapply({ ...parsed, rewrites: parsed.rewrites.filter((r) => !blamedIds.has(r.bullet_id)) });
+  const meaningReverts: RevertedRewrite[] = blamed.map((b) => {
+    const k = first.kept.find((x) => x.bulletId === b.id)!;
+    const text = b.unsupportedWords ? `"${b.unsupportedWords}": ${b.why}` : b.why;
+    return { bulletId: k.bulletId, original: k.original, rewrite: k.rewrite, reasons: [{ type: "meaning", text }] };
+  });
+  const reverted = [...second.reverted, ...meaningReverts].sort((a, b) => a.bulletId - b.bulletId);
+  return {
+    ...second,
+    reverted,
+    counts: {
+      ...second.counts,
+      requested: first.counts.requested,
+      reverted: reverted.length,
+      revertsByType: { ...second.counts.revertsByType, meaning: meaningReverts.length },
+    },
+  };
 }

@@ -4,6 +4,7 @@ import { decide, validateDecide, type DecisionSummary, type Requirement } from "
 import { trustedNotes } from "./factsPrompt";
 import { buildDecidePrompt } from "./prompt";
 import { redactContacts } from "./redact";
+import { buildScreenPrompt, parseScreen, screenWarnings, UNSCREENED_WARNING } from "./screen";
 import type { AgentModel, AgentPrompt, DecideContext } from "./types";
 import { scanInputs, type AgentInputs, type InputWarning } from "./warnings";
 
@@ -21,6 +22,8 @@ export type DecideResult = DecisionSummary & {
   /** Evidence the model returned that isn't verbatim in the source facts. */
   discardedEvidence: string[];
   warnings: InputWarning[];
+  /** Safety-screen flags whose quotes weren't verbatim in the input they named (shown nowhere, kept for the log). */
+  screenRejected: string[];
   /** The cleaned, redacted source facts the model saw. Later steps check against these. */
   context: DecideContext;
 };
@@ -108,17 +111,41 @@ export async function runDecide(input: AgentInputs, model: AgentModel, opts: Run
   };
   const prompt: AgentPrompt = buildDecidePrompt(ctx);
 
-  const step = await callModelStep(
-    (signal) => model.decide(prompt, signal, ctx),
-    (data) => {
-      const v = validateDecide(data, ctx);
-      return v.ok ? v : null;
-    },
-    opts,
-  );
+  // The safety screen runs beside the decide call (rule-5 change #2). Pattern warnings and screen warnings
+  // both count; if the screen can't run, the posting is marked unscreened so level 3 stops.
+  const screening = model.screen
+    ? callModelStep((signal) => model.screen!(buildScreenPrompt(ctx), signal, ctx), parseScreen, opts)
+    : Promise.resolve(null);
+  const [step, screened] = await Promise.all([
+    callModelStep(
+      (signal) => model.decide(prompt, signal, ctx),
+      (data) => {
+        const v = validateDecide(data, ctx);
+        return v.ok ? v : null;
+      },
+      opts,
+    ),
+    screening,
+  ]);
   if (!step.ok) return step;
+
+  let screenRejected: string[] = [];
+  if (screened && screened.ok) {
+    // Quotes are checked against the redacted texts the screen actually saw.
+    const s = screenWarnings(screened.value, {
+      posting: ctx.posting,
+      resume: redactContacts(cleaned.resume),
+      notes: cleaned.notes === undefined ? undefined : redactContacts(cleaned.notes),
+    });
+    screenRejected = s.rejected;
+    for (const w of s.warnings) {
+      if (!warnings.some((x) => x.kind === w.kind && x.input === w.input && x.quote === w.quote)) warnings.push(w);
+    }
+  } else {
+    warnings.push(UNSCREENED_WARNING);
+  }
 
   const { requirements, dropped, discardedEvidence } = step.value;
   const summary = decide({ requirements, warnings });
-  return { ok: true, result: { ...summary, mode: model.mode, requirements, dropped, discardedEvidence, warnings, context: ctx } };
+  return { ok: true, result: { ...summary, mode: model.mode, requirements, dropped, discardedEvidence, warnings, screenRejected, context: ctx } };
 }

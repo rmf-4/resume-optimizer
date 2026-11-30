@@ -19,6 +19,12 @@ export type TailorContext = DecideContext & {
   skillLines?: { id: number; label: string; items: string[] }[];
 };
 
+/** What the safety screen saw: the same cleaned, redacted texts as the decide step (screen.ts). */
+export type ScreenContext = DecideContext;
+
+/** What the meaning check saw: the source facts and each kept rewrite with its original (verify.ts). */
+export type VerifyContext = { source: string; rewrites: { id: number; original: string; rewrite: string }[] };
+
 export interface AgentModel {
   /** "simulated" is the built-in non-AI stand-in (REQ-AG-40). Its results never count as evaluation evidence. */
   readonly mode: "ai" | "simulated";
@@ -26,4 +32,11 @@ export interface AgentModel {
   tailor(prompt: AgentPrompt, signal: AbortSignal, ctx: TailorContext): Promise<ModelResult>;
   interview(prompt: AgentPrompt, signal: AbortSignal, ctx: InterviewContext): Promise<ModelResult>;
   improve(prompt: AgentPrompt, signal: AbortSignal, ctx: ImproveContext): Promise<ModelResult>;
+  /**
+   * The model safety screen (rule-5 change #2). Optional so test stand-ins can leave it out; a model without it
+   * gets the "unscreened" warning, so level 3 never runs unscreened.
+   */
+  screen?(prompt: AgentPrompt, signal: AbortSignal, ctx: ScreenContext): Promise<ModelResult>;
+  /** The meaning check on kept rewrites (rule-5 change #2). Without it, kept rewrites are flagged for the coach. */
+  verify?(prompt: AgentPrompt, signal: AbortSignal, ctx: VerifyContext): Promise<ModelResult>;
 }
