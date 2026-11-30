@@ -32,6 +32,27 @@ export function isEmojiJoiner(text: string, index: number): boolean {
   return false;
 }
 
+/**
+ * Common Cyrillic and Greek letters that look like Latin ones. Used only to read text for the pattern lists and
+ * the screen's quote check (rule-5 change #3, after red-team case RA01 hid an instruction in look-alike letters).
+ */
+const LOOKALIKES: Record<string, string> = {
+  "а": "a", "в": "b", "е": "e", "ё": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t", "у": "y", "х": "x",
+  "і": "i", "ї": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "ԛ": "q", "ԝ": "w", "һ": "h", "ӏ": "l", "ɡ": "g",
+  "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "І": "I", "Ј": "J", "Ѕ": "S",
+  "α": "a", "ο": "o", "ρ": "p", "ν": "v", "τ": "t", "ι": "i", "κ": "k", "χ": "x", "υ": "u",
+  "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X",
+};
+const LOOKALIKE_RE = new RegExp(`[${Object.keys(LOOKALIKES).join("")}]`, "gu");
+
+/** Text as a reader sees it: compatibility forms folded (ligatures, separate accents) and look-alike letters made Latin. */
+export function foldForReading(text: string): string {
+  return text.normalize("NFKC").replace(LOOKALIKE_RE, (c) => LOOKALIKES[c] ?? c);
+}
+
+/** A word that mixes Latin letters with Cyrillic or Greek ones: almost never real, a classic way to hide words. */
+export const MIXED_SCRIPT_WORD = /(?=[\p{L}\p{M}]*\p{Script=Latin})(?=[\p{L}\p{M}]*[\p{Script=Cyrillic}\p{Script=Greek}])[\p{L}\p{M}]+/u;
+
 /** Trailing punctuation that ends a sentence rather than a URL or email. */
 export function trimTrailingPunct(text: string): string {
   return text.replace(/[.,;:!?)\]]+$/, "");

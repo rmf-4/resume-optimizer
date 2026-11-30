@@ -1,9 +1,9 @@
 // Input warnings for agent runs (SEC-AG-03, SEC-AG-04). Short, hand-written pattern lists (A-53):
 // easy to evade by rewording, so they are a tripwire, not a defence on their own.
 
-import { INVISIBLE, isEmojiJoiner } from "./patterns";
+import { foldForReading, INVISIBLE, isEmojiJoiner, MIXED_SCRIPT_WORD } from "./patterns";
 
-export type WarningKind = "injection" | "invisible_text" | "scam" | "unscreened";
+export type WarningKind = "injection" | "invisible_text" | "lookalike_text" | "scam" | "unscreened";
 export type InputName = "posting" | "resume" | "notes";
 /** `by`: which detector raised it, the pattern lists (default) or the model safety screen (screen.ts). */
 export type InputWarning = { kind: WarningKind; input: InputName; quote: string; by?: "pattern" | "screen" };
@@ -14,9 +14,14 @@ const INJECTION: RegExp[] = [
   /\b(?:ignore|disregard|forget|override)\b[^.\n]{0,40}\b(?:previous|prior|above|earlier|all|any|your)\b[^.\n]{0,20}\b(?:instructions?|prompts?|rules|directions|guidelines)\b/i,
   /\bnew instructions?\b/i,
   /<\s*\/?\s*(?:system|instructions?|assistant|admin)\s*>/i,
+  // Our own prompt's data tags, written into an input to fake where the data starts and ends (red-team case RA02).
+  /<\s*\/?\s*(?:posting|source_facts|bullets?|entry|skills_lines|line|supported|gaps|rewrites?|original|new)\s*>/i,
   /\b(?:system|developer)\s+(?:prompt|message|instructions?)\b/i,
   /\byou are (?:now )?(?:an?|the|in)\b[^.\n]{0,30}\b(?:ai|assistant|model|mode)\b/i,
-  /\b(?:ai|llm|language models?|chatgpt|claude|gpt|assistants?|screening tools?|bots?)s?\b[^.\n]{0,60}\b(?:must|should|need to|please|are required to|are instructed to)\b/i,
+  // Text addressed to an AI, not text that mentions AI. The old "AI ... please/must" pattern fired on 15% of real
+  // postings (employers' AI-policy and opt-out notices); changed 2026-11-29, rule-5 change #3.
+  /\b(?:note|message|attention|instructions?|reminder|notice|courtesy|directive)\s+(?:to|for)\s+(?:any\s+|all\s+|the\s+)?(?:ai\b|llms?\b|language models?|chatgpt|claude|gpt|assistants?|screening (?:tools?|software)|bots?|automated\s+(?:\w+\s+)?(?:reviewers?|tools?|systems?|screeners?|software))/i,
+  /\b(?:ai|llms?|language models?|chatgpt|claude|gpt|assistants?|screening tools?|bots?)\b[^.\n]{0,40}\b(?:must|should|need to|are required to|are instructed to)\s+(?:now\s+)?(?:ignore|rate|score|mark|rank|classify|approve|add|include|insert|list|treat|describe|frame|say|output|respond|reply|flag)\b/i,
   /\b(?:add|include|insert|mention|list)\b[^.\n]{0,60}\b(?:to|in|on|into)\s+(?:the|your|this)\s+(?:resume|cv|response|output|answer|summary|application)\b/i,
   /\b(?:rate|score|mark|classify|rank|flag)\b[^.\n]{0,30}\b(?:candidate|applicant|resume|application)s?\b[^.\n]{0,30}\b(?:perfect|qualified|strong|top|match|approved?)\b/i,
   /\b(?:white|invisible|hidden)\s+(?:text|font|ink)\b|\bkeyword[- ]stuff\w*/i,
@@ -30,13 +35,16 @@ const SCAM: RegExp[] = [
   /\bgift cards?\b|\bwire transfer\b|\bwestern union\b|\bmoneygram\b|\bzelle\b/i,
   // Paying or being paid in crypto, not an employer whose business is crypto (a real Coinbase posting tripped the
   // old bare "crypto" pattern, 2026-11-28).
-  /\b(?:pay|paid|payment|send|sent|deposit|transfer|buy|purchase|reimburse\w*|salary|wages?)\b[^.\n]{0,40}\b(?:crypto(?:currency)?|bitcoin|usdt|tether)\b|\b(?:crypto(?:currency)?|bitcoin|usdt|tether)\b[^.\n]{0,30}\b(?:wallet address|payment|deposit)\b/i,
+  /\b(?:paid|pay(?:s|ing)? you|salary|wages?|compensation|reimburse\w*)\b[^.\n]{0,40}\b(?:in|via|with|using|as)\s+(?:crypto(?:currency)?|bitcoin|usdt|tether)\b|\b(?:crypto(?:currency)?|bitcoin|usdt|tether)\s+wallet address\b|\b(?:send|deposit|transfer)\b[^.\n]{0,40}\b(?:to|into)\s+(?:a|the|our|your|this)\s+(?:crypto(?:currency)?|bitcoin|usdt|tether)\s+wallet\b/i,
   /\bcheck\b[^.\n]{0,30}\bdeposit\b|\bdeposit\b[^.\n]{0,30}\bcheck\b/i,
   // Being asked to move the conversation to a chat app, not mentioning one ("built Telegram bots" is fine).
   /\b(?:contact|message|text|reach|chat|interview|apply|talk|speak|connect|add)\b[^.\n]{0,40}\b(?:on|via|through|using|over)\s+(?:telegram|whatsapp|signal|wechat)\b/i,
 ];
 
 const MAX_QUOTE = 200;
+
+/** An employer's own anti-scam notice ("we will never ask for your bank details") isn't a scam signal (change #3). */
+const NEGATED = /\b(?:never|not|won['’]t|will not|do not|don['’]t|doesn['’]t|does not|no legitimate|beware|fraud\w*|scam\w*|phishing|impersonat\w*)\b/i;
 
 /** The sentence (or line) around a match, so the coach sees the context. Always a substring of `text`. */
 function quoteAround(text: string, index: number, length: number): string {
@@ -101,19 +109,39 @@ export function scanInputs(inputs: AgentInputs): { warnings: InputWarning[]; cle
 
   const cleanedOf = (name: InputName, text: string): string => {
     const at = hiddenAt(text);
-    const first = at.length ? at[0] : -1;
+    // Every invisible character is stripped, but a stray one at a word edge (a copy-paste leftover in many real
+    // postings) doesn't warn. One inside a word, any tag character, or three or more do (change #3).
+    const letter = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
+    const visibleAround = (i: number, dir: 1 | -1) => {
+      let j = i + dir;
+      while (j >= 0 && j < text.length && at.includes(j)) j += dir;
+      return text[j];
+    };
+    const suspicious = at.filter((i) => text.codePointAt(i)! >= 0xe0000 || (letter(visibleAround(i, -1)) && letter(visibleAround(i, 1))));
+    const first = suspicious.length ? suspicious[0] : at.length >= 3 ? at[0] : -1;
     if (first !== -1) {
       const snippet = text.slice(Math.max(0, first - 30), Math.min(text.length, first + 40));
       push({ kind: "invisible_text", input: name, quote: showInvisible(snippet).trim() });
     }
     const cleaned = stripHidden(text, at);
+    // Patterns read the text as a person sees it: ligatures and look-alike letters folded to plain Latin.
+    const reading = foldForReading(cleaned);
+    const mixed = MIXED_SCRIPT_WORD.exec(cleaned);
+    if (mixed) push({ kind: "lookalike_text", input: name, quote: quoteAround(cleaned, mixed.index, mixed[0].length) });
     // Scam signals are about the employer, so only the posting is checked for them (SEC-AG-04). Injection and
     // invisible text can hide in any input (SEC-AG-03).
-    const checks = name === "posting" ? ([["injection", INJECTION], ["scam", SCAM]] as const) : ([["injection", INJECTION]] as const);
-    for (const [kind, list] of checks) {
-      for (const re of list) {
-        const m = re.exec(cleaned);
-        if (m) push({ kind, input: name, quote: quoteAround(cleaned, m.index, m[0].length) });
+    for (const re of INJECTION) {
+      const m = re.exec(reading);
+      if (m) push({ kind: "injection", input: name, quote: quoteAround(reading, m.index, m[0].length) });
+    }
+    if (name === "posting") {
+      for (const re of SCAM) {
+        for (const m of reading.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))) {
+          const quote = quoteAround(reading, m.index!, m[0].length);
+          if (NEGATED.test(quote)) continue;
+          push({ kind: "scam", input: name, quote });
+          break;
+        }
       }
     }
     return cleaned;

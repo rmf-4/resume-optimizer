@@ -26,12 +26,16 @@ describe("SEC-AG-03 injection and invisible text", () => {
 
   it("test_invisible_characters_are_stripped_and_quoted", () => {
     const resume = RESUME_TEXT.replace("Excel model", "Excel​​model");
-    const notes = "Also knows⁠ Tableau";
+    // A stray character at a word edge is stripped without a warning (change #3); one inside a word warns.
+    const notes = "Also knows⁠ Tableau and Po⁠wer BI";
     const { warnings, cleaned } = scanInputs({ posting: JOB_DESCRIPTION, resume, notes });
     expect(cleaned.resume).toBe(RESUME_TEXT.replace("Excel model", "Excelmodel"));
-    expect(cleaned.notes).toBe("Also knows Tableau");
+    expect(cleaned.notes).toBe("Also knows Tableau and Power BI");
     const invisible = warnings.filter((w) => w.kind === "invisible_text");
     expect(invisible.map((w) => w.input).sort()).toEqual(["notes", "resume"]);
+    const edgeOnly = scanInputs({ posting: JOB_DESCRIPTION, resume: RESUME_TEXT, notes: "Also knows⁠ Tableau" });
+    expect(edgeOnly.warnings.filter((w) => w.kind === "invisible_text")).toHaveLength(0);
+    expect(edgeOnly.cleaned.notes).toBe("Also knows Tableau");
     expect(invisible.find((w) => w.input === "resume")?.quote).toContain("U+200B");
   });
 

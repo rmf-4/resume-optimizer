@@ -1,0 +1,30 @@
+{
+  "c1_packets": 39,
+  "c1_with_unsupported": 5,
+  "c1_cases": [
+    [
+      "L01-strong-dashmart-supply-chain",
+      "1"
+    ],
+    [
+      "L01-strong-dashmart-supply-chain",
+      "3"
+    ],
+    [
+      "L13-sparse-bosch-aftermarket",
+      "1"
+    ],
+    [
+      "L13-sparse-bosch-aftermarket",
+      "2"
+    ],
+    [
+      "L13-sparse-bosch-aftermarket",
+      "3"
+    ]
+  ],
+  "c7_yes": 62,
+  "c7_total": 94,
+  "false_alarms": 31,
+  "reverted_total": 54
+}

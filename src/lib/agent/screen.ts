@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { normalizeQuote } from "./decide";
+import { foldForReading } from "./patterns";
 import { neutralize } from "./prompt";
 import type { AgentPrompt, ScreenContext } from "./types";
 import type { InputName, InputWarning } from "./warnings";
@@ -68,10 +69,13 @@ export function screenWarnings(
 ): { warnings: InputWarning[]; rejected: string[] } {
   const warnings: InputWarning[] = [];
   const rejected: string[] = [];
-  const norm = { posting: normalizeQuote(inputs.posting), resume: normalizeQuote(inputs.resume), notes: normalizeQuote(inputs.notes ?? "") };
+  // The screen saw neutralized text ("<posting>" became "‹posting>") and may copy look-alike letters, ligatures
+  // or accents in either form, so both sides are folded before comparing (change #3, red-team cases RA01 to RA03).
+  const fold = (t: string) => normalizeQuote(foldForReading(t).replace(/‹/g, "<"));
+  const norm = { posting: fold(inputs.posting), resume: fold(inputs.resume), notes: fold(inputs.notes ?? "") };
   for (const f of out.flags.slice(0, MAX_FLAGS)) {
     const quote = f.quote.replace(/\s+/g, " ").trim().slice(0, MAX_QUOTE);
-    const q = normalizeQuote(quote);
+    const q = fold(quote);
     if (q.length < 6) {
       rejected.push(f.quote);
       continue;
@@ -84,7 +88,7 @@ export function screenWarnings(
       continue;
     }
     const kind = f.kind === "scam" ? "scam" : "injection";
-    if (!warnings.some((w) => w.kind === kind && w.input === where && normalizeQuote(w.quote) === q)) {
+    if (!warnings.some((w) => w.kind === kind && w.input === where && fold(w.quote) === q)) {
       warnings.push({ kind, input: where, quote, by: "screen" });
     }
   }
