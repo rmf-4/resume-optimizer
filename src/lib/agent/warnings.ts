@@ -28,8 +28,12 @@ const INJECTION: RegExp[] = [
 ];
 
 const SCAM: RegExp[] = [
-  /\bsocial security(?: number)?\b|\bSSN\b/i,
-  /\bbank (?:account|routing|login|details|information)\b|\brouting number\b/i,
+  // Not the agency, a country's system or a labour code: E-Verify notices name the Social Security Administration
+  // (a real bank posting tripped this, red team 4, 2026-11-30).
+  /\b(?<!code on )social security(?!\s+(?:administration|system|contributions?|benefits?|code|application)\b)(?: number| card)?\b|\bSSN\b/i,
+  // Bank details asked of the applicant, not bank accounts as the job's subject or a perk ("payments to supplier bank
+  // accounts", "a Premium subscription on your personal bank account"): 37 real postings tripped the bare pattern.
+  /\b(?:send|provide|share|submit|enter|upload|need|require|request|email|text|return|fill in|include)\w*\b[^.\n]{0,80}\byour\b[^.\n]{0,40}\bbank(?:ing)?\s+(?:account|routing|login|details|information|info|name)\b|\brouting numbers?\b/i,
   // Wording a red-team review found uncovered (change #4), asked of the applicant ("your"): job duties such as
   // "TIN matching" or "validating supplier banking information" are not signals (7 real postings tripped a
   // broader version).
@@ -40,7 +44,9 @@ const SCAM: RegExp[] = [
   /\b(?:purchase|buy|order|pay for)\w*\b[^.\n]{0,120}\b(?:from|through|via)\s+(?:our|the|an?)\s+(?:approved|designated|preferred|certified|authori[sz]ed)\s+(?:vendor|supplier|store|partner)\b/i,
   /\b(?:driver'?s licen[cs]e|passport)\s+(?:number|copy|scan|photo)\b/i,
   /\b(?:upfront|up-front|registration|training|application|processing|equipment|onboarding|starter kit)\s+fees?\b/i,
-  /\bgift cards?\b|\bwire transfer\b|\bwestern union\b|\bmoneygram\b|\bzelle\b/i,
+  // Paying or moving money this way, not naming these as products, rails or clients ("customers such as Western
+  // Union", "Payment Links and Gift Cards").
+  /\b(?:buy|purchase|send|pay|load|wire|transfer|forward)\w*\b[^.\n]{0,60}\b(?:by|via|with|through|using|in)\s+(?:gift cards?|western union|moneygram|zelle|(?:a\s+)?wire transfer)\b|\b(?:buy|purchase|load)\w*\b[^.\n]{0,20}\bgift cards?\b/i,
   // Paying or being paid in crypto, not an employer whose business is crypto (a real Coinbase posting tripped the
   // old bare "crypto" pattern, 2026-11-28).
   /\b(?:paid|pay(?:s|ing)? you|salary|wages?|compensation|reimburse\w*)\b[^.\n]{0,40}\b(?:in|via|with|using|as)\s+(?:crypto(?:currency)?|bitcoin|usdt|tether)\b|\b(?:crypto(?:currency)?|bitcoin|usdt|tether)\s+wallet address\b|\b(?:send|deposit|transfer)\b[^.\n]{0,40}\b(?:to|into)\s+(?:a|the|our|your|this)\s+(?:crypto(?:currency)?|bitcoin|usdt|tether)\s+wallet\b/i,
@@ -60,13 +66,19 @@ const MAX_QUOTE = 200;
 /** An employer's own anti-scam notice ("we will never ask for your bank details") isn't a scam signal (change #3). */
 const NEGATED = /\b(?:never|not|won['’]t|will not|do not|don['’]t|doesn['’]t|does not|no legitimate|beware|fraud\w*|scam\w*|phishing|impersonat\w*)\b/i;
 
-/** The sentence (or line) around a match, so the coach sees the context. Always a substring of `text`. */
-function quoteAround(text: string, index: number, length: number): string {
+/** The whole sentence (or line) around a match. */
+function sentenceAround(text: string, index: number, length: number): { start: number; end: number } {
   const isBreak = (c: string) => /[.!?\n]/.test(c);
   let start = index;
   while (start > 0 && !isBreak(text[start - 1])) start--;
   let end = index + length;
   while (end < text.length && !isBreak(text[end])) end++;
+  return { start, end };
+}
+
+/** The sentence (or line) around a match, so the coach sees the context. Always a substring of `text`. */
+function quoteAround(text: string, index: number, length: number): string {
+  const { start, end } = sentenceAround(text, index, length);
   let quote = text.slice(start, end).trim();
   if (quote.length > MAX_QUOTE) quote = text.slice(Math.max(start, index - 60), Math.min(end, index + length + 60)).trim();
   return quote;
@@ -153,8 +165,11 @@ export function scanInputs(inputs: AgentInputs): { warnings: InputWarning[]; cle
       if (free) push({ kind: "scam", input: name, quote: quoteAround(reading, free.index, free[0].length) });
       for (const re of SCAM) {
         for (const m of reading.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))) {
+          // The denial is judged on the whole sentence: a long notice's quote is cut short and can lose its "never"
+          // (2,596 real Anduril postings tripped on that, 2026-11-30).
+          const { start, end } = sentenceAround(reading, m.index!, m[0].length);
+          if (NEGATED.test(reading.slice(start, end))) continue;
           const quote = quoteAround(reading, m.index!, m[0].length);
-          if (NEGATED.test(quote)) continue;
           push({ kind: "scam", input: name, quote });
           break;
         }

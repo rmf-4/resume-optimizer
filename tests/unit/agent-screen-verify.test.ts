@@ -90,6 +90,24 @@ describe("scam patterns: red-team 3 gaps (change #4)", () => {
   it("test_free_mail_recruiter_address_warns_even_inside_a_notice", () => {
     expect(warn("To protect you from impersonation, our recruiters write only from acme.hiring@gmail.com.")).not.toHaveLength(0);
   });
+  it("test_long_notices_keep_their_denial", () => {
+    // The quote is cut to a window for the coach, but the denial is judged on the whole sentence.
+    const notice = "No Financial Requests: Acme will never solicit payment or demand personal financial details (such as banking information, credit card numbers, or social security numbers) at any stage of our hiring process, whether by email, phone, text or any messaging platform you may be contacted on.";
+    expect(warn(notice)).toHaveLength(0);
+  });
+  it("test_e_verify_products_and_perks_are_not_requests", () => {
+    expect(warn("We participate in E-Verify. If there is a mismatch, contact the Social Security Administration (SSA).")).toHaveLength(0);
+    expect(warn("We serve global corporates such as BNY Mellon, Western Union and Stripe.")).toHaveLength(0);
+    expect(warn("- Build Payment Links and Gift Cards for merchants.")).toHaveLength(0);
+    expect(warn("- As an employee you get a Premium subscription on your personal bank account.")).toHaveLength(0);
+    expect(warn("- Oversee payments to supplier bank accounts and wire transfer processes.")).toHaveLength(0);
+  });
+  it("test_the_requests_still_warn", () => {
+    expect(warn("Please send your bank account and routing number before the interview.")).not.toHaveLength(0);
+    expect(warn("Email us your Social Security number to start.")).not.toHaveLength(0);
+    expect(warn("Buy the gift cards and send the codes by text.")).not.toHaveLength(0);
+    expect(warn("Send the balance by Zelle within 24 hours.")).not.toHaveLength(0);
+  });
   it("test_the_same_words_as_job_duties_do_not", () => {
     expect(warn("- Manage supplier onboarding, including validating banking information and TIN matching.")).toHaveLength(0);
     expect(warn("- Proficiency with banking account monitoring and compliance software tools.")).toHaveLength(0);
