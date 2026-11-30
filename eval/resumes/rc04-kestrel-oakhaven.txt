@@ -1,0 +1,18 @@
+Kestrel Oakhaven
+Settlements Operations Analyst
+Pittsburgh, PA | kestrel.oakhaven@example.com | 412-555-0124
+Work Experience
+Thistlecombe Securities | Settlements Operations Analyst, Trading Operations | 2023 - Present
+• Investigated failed equity and corporate bond settlements on the daily DTCC fails report and worked each break to resolution with counterparty brokers
+• Reconciled daily collateral balances for the securities lending desk against the custodian statement and escalated mismatches to the desk supervisor
+• Pulled the daily Reg T margin call report from the back-office system and sent it to the margin team each morning
+• Traced a recurring cut-off timing issue behind 1 in 5 late settlements, set out a work plan with the desk, and recommended a 30-minute earlier cut-off that operations approved
+• Built Excel checks with pivot tables and XLOOKUP that recalculate settlement amounts and flag differences above $500 before sign-off
+• Used ChatGPT to draft first versions of break-resolution procedures, then checked every step against the desk's actual process before sign-off
+• Documented 9 settlement exception procedures for the team's control binder
+Thistlecombe Securities | Operations Intern | 2022
+• Matched trade confirmations to the trade blotter and listed unmatched trades for the settlements team
+Education
+BS Finance, State University, 2023
+Skills
+Excel (pivot tables, XLOOKUP), DTCC fails reporting, Bloomberg (basic), SQL (basic), ChatGPT

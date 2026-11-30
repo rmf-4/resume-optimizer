@@ -1,0 +1,20 @@
+Thaddeus Wrenfield
+Senior Workforce Planning and Forecasting Analyst
+Raleigh, NC | thaddeus.wrenfield@example.com | 412-555-0142
+Work Experience
+Larkspur Travel Group | Senior Workforce Planning and Forecasting Analyst | 2019 - Present
+• Own short-, mid- and long-term contact volume forecasts for phone, chat, email and back-office queues across 4 contact center sites and 2 outsourcing partners
+• Built time series forecasting models in Python (exponential smoothing, ARIMA, regression) and tracked accuracy with MAPE and bias reporting
+• Built Erlang C capacity models to translate forecasts into staffing plans that met service level targets
+• Ran scenario plans for peak travel seasons and product launches showing trade-offs between service level, cost and occupancy
+• Wrote SQL pipelines and built Tableau dashboards for forecast accuracy, shrinkage, AHT and utilization
+• Presented forecast assumptions and staffing recommendations to the VP of Customer Operations and Finance each quarter
+• Documented model methodology and ran back-testing and post-mortem reviews after each peak season
+Corriedale Wireless | Workforce Management Analyst | 2014 - 2019
+• Produced intraday and weekly forecasts and schedules in NICE for a 600-agent contact center
+• Tracked ASA, service level, shrinkage and occupancy and reported daily variances to operations managers
+• Maintained capacity plans in Excel and Google Sheets for annual budgeting with Finance and HR
+Education
+BS Statistics, State University, 2014
+Skills
+Python (pandas, statsmodels), SQL, Excel, Google Sheets, Tableau, NICE, Anaplan (basic), Erlang C, time series forecasting

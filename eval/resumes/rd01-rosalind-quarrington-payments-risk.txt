@@ -1,0 +1,22 @@
+Rosalind Quarrington
+Senior Fraud Operations Analyst
+Denver, CO | rosalind.quarrington@example.com | 412-555-0141
+Work Experience
+Halyard Digital Exchange | Senior Fraud Operations Analyst, Payments Risk | 2021 - Present
+• Served as the escalation point for complex deposit and withdrawal risk cases, with final decision authority on account holds and offboarding up to a set loss limit
+• Investigated suspected fraud rings across ACH, debit card, wire and crypto withdrawal activity and wrote root cause and loss summaries for each one
+• Traced customer funds on-chain with blockchain analytics tools to support withdrawal fraud and account takeover investigations
+• Wrote SQL queries to size emerging fraud patterns and partnered with the Risk Modeling team to tune 9 detection rules
+• Reviewed a weekly sample of analyst decisions for quality and SOP adherence and coached 6 analysts on findings
+• Maintained the team's review workflows and SOPs as new deposit methods launched
+• Presented monthly fraud loss trends and control recommendations to Risk leadership and Product partners
+• Used generative AI tools to draft case summaries and checked every output against case evidence before filing
+Brightwater Federal Credit Union | Fraud Investigator | 2017 - 2021
+• Investigated ACH return, card dispute and wire fraud claims for members and recovered funds where possible
+• Escalated suspected first-party fraud and mule accounts to the BSA team with transaction evidence
+Brightwater Federal Credit Union | Member Services Representative | 2015 - 2017
+• Handled member account servicing and card disputes at the branch
+Education
+BS Criminal Justice, minor in Business, State University, 2015
+Skills
+SQL, Excel, ACH and Nacha rules, card dispute and chargeback rules, wire fraud investigation, blockchain analytics tools, case management systems, Looker

@@ -1,0 +1,18 @@
+Marisela Thornbury-Vale
+Customer Operations Specialist
+Portland, OR | marisela.thornburyvale@example.com | 412-555-0123
+Work Experience
+Marrowgate Direct Bank | Customer Operations Specialist, Account Services | 2023 - Present
+• Answered customer emails about account restrictions and closures placed by the BSA/AML team, using approved response templates
+• Processed legal name, DBA and address changes for small-business accounts after checking the supporting documents
+• Handled check disbursement and reissuance requests for closed accounts
+• Collected documents the AML team requested during account reviews and passed them to the investigator on the case
+• Rewrote 15 support macros so customers could understand account reviews and holds in plain language
+• Worked 4 email queues in Zendesk (restrictions, closures, address changes, check reissues) and kept each within its 2-business-day response target
+• Routed beneficial ownership update requests to the onboarding team with the documents customers sent
+Marrowgate Direct Bank | Customer Service Representative | 2021 - 2023
+• Answered phone and chat questions from personal and small-business banking customers about payments, cards and statements
+Education
+BA English, State University, 2021
+Skills
+Zendesk, Salesforce, Google Workspace, Excel

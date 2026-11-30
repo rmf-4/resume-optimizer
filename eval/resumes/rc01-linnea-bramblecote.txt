@@ -1,0 +1,19 @@
+Linnea Bramblecote
+Customer Support Specialist
+Denver, CO | linnea.bramblecote@example.com | 412-555-0121
+Work Experience
+Quillfeather Business Banking | Customer Support Specialist | 2023 - Present
+• Answered small-business customer questions over chat, email and phone in Zendesk, closing 45 conversations a day
+• Handled card disputes, missing ACH payments, card shipment requests and account application questions for business checking customers
+• Wrote and updated 22 help-center articles that explain wire cut-offs, ACH timing and card holds in plain language
+• Logged reproducible bug reports in Jira with screenshots and steps, and confirmed fixes with the engineering team before closing tickets
+• Built Zendesk macros and triggers that auto-tag dispute and missing-payment tickets, removing a manual tagging step for the team
+• Sent the product team a monthly summary of the top 5 customer confusion points with example tickets
+• Passed customer payment problems to our partner bank's operations team with the details they needed to trace each one
+Hollowmere Savings Bank | Personal Banker | 2020 - 2023
+• Opened checking and savings accounts and processed deposits, withdrawals and cashier's checks for branch customers
+• Explained overdraft fees, holds and wire forms to customers at the branch counter
+Education
+BA Communication, State University, 2020
+Skills
+Zendesk, Jira, Salesforce, Google Workspace, Excel, ACH and wire basics

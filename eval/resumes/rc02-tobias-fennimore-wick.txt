@@ -1,0 +1,17 @@
+Tobias Fennimore-Wick
+Purchasing Coordinator
+Irving, TX | tobias.fennimorewick@example.com | 412-555-0122
+Work Experience
+Copperwick Fresh Kitchens | Purchasing Coordinator | 2023 - Present
+• Placed 60 to 80 purchase orders a week with 25 food and packaging vendors for about 300 SKUs, at the agreed price and quantity
+• Checked each order against the weekly demand forecast and safety-stock buffer before the 2 p.m. daily ordering cut-off
+• Tracked inbound freight and called vendors about late or short deliveries so the kitchens could adjust production plans
+• Matched vendor invoices to purchase orders and receiving records and sent price discrepancies to accounts payable
+• Built an Excel tracker with pivot tables and XLOOKUP that flags SKUs below safety stock each morning
+• Tested a new standing-order process for 12 high-volume ingredients and rolled it out after a 4-week trial
+Copperwick Fresh Kitchens | Inventory Clerk | 2021 - 2023
+• Counted walk-in cooler and dry storage inventory twice a week and updated counts in the inventory system
+Education
+BBA Supply Chain Management, State University, 2021
+Skills
+Excel (pivot tables, XLOOKUP), Word, PowerPoint, Outlook, NetSuite purchasing
