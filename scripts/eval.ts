@@ -46,7 +46,9 @@ if (blind) {
 const apiKey = process.env.ANTHROPIC_API_KEY;
 if (!simulated && !apiKey) fail("ANTHROPIC_API_KEY isn't set. Put it in .env.local, or use --simulated to check the plumbing.");
 
-const dirs = readdirSync(path.join(root, "eval", "cases", set)).filter((d) => !d.startsWith(".") && (!only || only.some((o) => d.startsWith(o))));
+const dirs = readdirSync(path.join(root, "eval", "cases", set), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && !d.name.startsWith(".") && (!only || only.some((o) => d.name.startsWith(o))))
+  .map((d) => d.name);
 if (dirs.length === 0) fail("No cases matched.");
 const cases: LoadedCase[] = dirs.map((d) => loadCase(root, set, d));
 const expected: Expected[] = existsSync(expectedPath) ? parseExpected(readFileSync(expectedPath, "utf8")) : [];
