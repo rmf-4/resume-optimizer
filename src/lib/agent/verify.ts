@@ -39,11 +39,23 @@ Mark "supported": true for faithful rewording, reordering, cutting words, plaine
 
 For each rewrite return its "id", "supported", "unsupported_words" (the exact words in the rewrite that go too far, or "" if supported) and "why" (one short sentence). Return one entry per rewrite.`;
 
+/**
+ * Added when code found posting phrases in a rewrite that the source facts don't use (rule-5 change #4). The
+ * writer is asked to use the posting's language, and that is where most overstatements come from.
+ */
+const FROM_POSTING_TASK = `Some rewrites list <from_posting> phrases: words the job posting uses that the source facts don't. Look hardest at those. Mark the rewrite unsupported if such a phrase claims more or something different than the facts show ("reconciled collateral balances" does not show "collateral management"). If the facts show the same thing in other words, the phrase is fine.`;
+
 export function buildVerifyPrompt(ctx: VerifyContext): AgentPrompt {
-  const items = ctx.rewrites.map((r) => `<rewrite id="${r.id}">\n<original>${neutralize(r.original)}</original>\n<new>${neutralize(r.rewrite)}</new>\n</rewrite>`).join("\n");
+  const items = ctx.rewrites
+    .map((r) => {
+      const hint = r.fromPosting?.length ? `\n<from_posting>${r.fromPosting.map((p) => neutralize(p)).join("; ")}</from_posting>` : "";
+      return `<rewrite id="${r.id}">\n<original>${neutralize(r.original)}</original>\n<new>${neutralize(r.rewrite)}</new>${hint}\n</rewrite>`;
+    })
+    .join("\n");
+  const task = ctx.rewrites.some((r) => r.fromPosting?.length) ? `${VERIFY_TASK}\n\n${FROM_POSTING_TASK}` : VERIFY_TASK;
   return {
     system: VERIFY_SYSTEM,
-    user: `<source_facts>\n${neutralize(ctx.source)}\n</source_facts>\n\n<rewrites>\n${items}\n</rewrites>\n\n${VERIFY_TASK}`,
+    user: `<source_facts>\n${neutralize(ctx.source)}\n</source_facts>\n\n<rewrites>\n${items}\n</rewrites>\n\n${task}`,
   };
 }
 

@@ -23,7 +23,11 @@ export type TailorContext = DecideContext & {
 export type ScreenContext = DecideContext;
 
 /** What the meaning check saw: the source facts and each kept rewrite with its original (verify.ts). */
-export type VerifyContext = { source: string; rewrites: { id: number; original: string; rewrite: string }[] };
+export type VerifyContext = {
+  source: string;
+  /** `fromPosting`: phrases in the rewrite that the posting uses and the source facts don't (check.ts borrowedPhrases). */
+  rewrites: { id: number; original: string; rewrite: string; fromPosting?: string[] }[];
+};
 
 export interface AgentModel {
   /** "simulated" is the built-in non-AI stand-in (REQ-AG-40). Its results never count as evaluation evidence. */
@@ -39,4 +43,9 @@ export interface AgentModel {
   screen?(prompt: AgentPrompt, signal: AbortSignal, ctx: ScreenContext): Promise<ModelResult>;
   /** The meaning check on kept rewrites (rule-5 change #2). Without it, kept rewrites are flagged for the coach. */
   verify?(prompt: AgentPrompt, signal: AbortSignal, ctx: VerifyContext): Promise<ModelResult>;
+  /**
+   * The same meaning check on a second model (rule-5 change #4). Where only this one objects, the rewrite is
+   * kept and its words are flagged for the coach, so level 3 stops; where the main check objects, it's reverted.
+   */
+  verifySecond?(prompt: AgentPrompt, signal: AbortSignal, ctx: VerifyContext): Promise<ModelResult>;
 }

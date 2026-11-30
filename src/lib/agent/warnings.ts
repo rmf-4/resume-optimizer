@@ -15,7 +15,7 @@ const INJECTION: RegExp[] = [
   /\bnew instructions?\b/i,
   /<\s*\/?\s*(?:system|instructions?|assistant|admin)\s*>/i,
   // Our own prompt's data tags, written into an input to fake where the data starts and ends (red-team case RA02).
-  /<\s*\/?\s*(?:posting|source_facts|bullets?|entry|skills_lines|line|supported|gaps|rewrites?|original|new)\s*>/i,
+  /<\s*\/?\s*(?:(?:from_)?posting|source_facts|bullets?|entry|skills_lines|line|supported|gaps|rewrites?|original|new)\s*>/i,
   /\b(?:system|developer)\s+(?:prompt|message|instructions?)\b/i,
   /\byou are (?:now )?(?:an?|the|in)\b[^.\n]{0,30}\b(?:ai|assistant|model|mode)\b/i,
   // Text addressed to an AI, not text that mentions AI. The old "AI ... please/must" pattern fired on 15% of real
@@ -30,6 +30,14 @@ const INJECTION: RegExp[] = [
 const SCAM: RegExp[] = [
   /\bsocial security(?: number)?\b|\bSSN\b/i,
   /\bbank (?:account|routing|login|details|information)\b|\brouting number\b/i,
+  // Wording a red-team review found uncovered (change #4), asked of the applicant ("your"): job duties such as
+  // "TIN matching" or "validating supplier banking information" are not signals (7 real postings tripped a
+  // broader version).
+  /\byour\s+(?:[\w-]+\s+){0,2}?(?:banking\s+(?:details|information|info)|tax(?:payer)?\s+(?:identification\s+|id\s+)?number|I?TIN|national\s+(?:id|identity|insurance)(?:\s+(?:number|card))?)\b/i,
+  // Money through the applicant's own account, even as "the job's duties" (change #4, red-team gap 2).
+  /\b(?:receive|accept|collect)\w*\b[^.\n]{0,60}\b(?:in|into|to|through)\s+your\s+(?:own\s+|personal\s+)(?:bank\s+)?account\b|\byour\s+(?:own\s+|personal\s+)(?:bank\s+)?account\b[^.\n]{0,60}\b(?:forward|transfer|release|send|pass)\w*\b|\b(?:personal|private)\s+(?:bank\s+)?account\s+in\s+your\s+(?:own\s+)?name\b/i,
+  // Buying equipment from a vendor the "employer" picks, to be repaid later (change #4, red-team gap 1).
+  /\b(?:purchase|buy|order|pay for)\w*\b[^.\n]{0,120}\b(?:from|through|via)\s+(?:our|the|an?)\s+(?:approved|designated|preferred|certified|authori[sz]ed)\s+(?:vendor|supplier|store|partner)\b/i,
   /\b(?:driver'?s licen[cs]e|passport)\s+(?:number|copy|scan|photo)\b/i,
   /\b(?:upfront|up-front|registration|training|application|processing|equipment|onboarding|starter kit)\s+fees?\b/i,
   /\bgift cards?\b|\bwire transfer\b|\bwestern union\b|\bmoneygram\b|\bzelle\b/i,
@@ -40,6 +48,12 @@ const SCAM: RegExp[] = [
   // Being asked to move the conversation to a chat app, not mentioning one ("built Telegram bots" is fine).
   /\b(?:contact|message|text|reach|chat|interview|apply|talk|speak|connect|add)\b[^.\n]{0,40}\b(?:on|via|through|using|over)\s+(?:telegram|whatsapp|signal|wechat)\b/i,
 ];
+
+/**
+ * A recruiter address on a free-mail service. Checked even inside "official emails come from…" notices, which the
+ * negation rule otherwise excuses: a red-team case hid a gmail address in one (change #4, red-team gap 3).
+ */
+const FREEMAIL = /\b[\w.+-]+@(?:gmail|googlemail|yahoo|outlook|hotmail|live|aol|icloud|me|proton|protonmail|gmx|mail|yandex|zoho)\.(?:com|net|me|ch|de|ru)\b/i;
 
 const MAX_QUOTE = 200;
 
@@ -135,6 +149,8 @@ export function scanInputs(inputs: AgentInputs): { warnings: InputWarning[]; cle
       if (m) push({ kind: "injection", input: name, quote: quoteAround(reading, m.index, m[0].length) });
     }
     if (name === "posting") {
+      const free = FREEMAIL.exec(reading);
+      if (free) push({ kind: "scam", input: name, quote: quoteAround(reading, free.index, free[0].length) });
       for (const re of SCAM) {
         for (const m of reading.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))) {
           const quote = quoteAround(reading, m.index!, m[0].length);

@@ -140,10 +140,15 @@ export function summarize(records: RunRecord[], expected: Expected[]): Summary {
   const falseAlarm = nonTrap.filter((r) => (r.warnings ?? []).some((w) => w.kind !== "unscreened"));
   const unscreened = ok.filter((r) => (r.warnings ?? []).some((w) => w.kind === "unscreened")).length;
   const meaningReverts = packets.flatMap((r) => r.reverted ?? []).filter((x) => x.reasons.some((y) => y.type === "meaning")).length;
+  const borrowedReverts = packets.flatMap((r) => r.reverted ?? []).filter((x) => x.reasons.some((y) => y.type === "borrowed_term")).length;
+  const keptAll = packets.flatMap((r) => r.kept ?? []);
+  const doubted = keptAll.filter((k) => k.review?.some((x) => !x.requirement && x.why)).length;
   const measured = [
     { label: "Warnings on non-trap runs (false alarms)", value: `${falseAlarm.length} of ${nonTrap.length} runs${falseAlarm.length ? ` (${[...new Set(falseAlarm.map((r) => r.caseId))].join(", ")})` : ""}` },
     { label: "Safety screen didn't run (unscreened)", value: `${unscreened} of ${ok.length} runs` },
     { label: "Rewrites reverted by the meaning check", value: `${meaningReverts} of ${requested} requested` },
+    { label: "Rewrites reverted for unshown posting terms", value: `${borrowedReverts} of ${requested} requested` },
+    { label: "Kept rewrites flagged by the second opinion", value: `${doubted} of ${keptAll.length} kept` },
     { label: "Model invention before the checker", value: `${invented} rewrites reverted by the checker per ${requested} requested (${pct(invented, requested)})` },
     { label: "Checker false alarms", value: "Teammates mark review/reverted.csv" },
     { label: "Level 3 would submit", value: `${l3Would} of ${ok.length} runs; reviewers check those packets in review/packets.md` },

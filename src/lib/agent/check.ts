@@ -403,3 +403,68 @@ export function check(input: CheckInput): Finding[] {
     })
     .map(({ type, text }) => ({ type, text }));
 }
+
+// ---------- phrases (rule-5 change #4) ----------
+// The word-level checks above accept any word the source facts use somewhere. That let "collateral management"
+// through for a client who only "reconciled collateral balances" (red-team case RC04, 3 of 3 runs): both
+// words are in the résumé, the phrase isn't. These helpers compare runs of content words instead.
+
+type StemToken = { stem: string; start: number; end: number };
+
+function contentTokens(text: string): StemToken[] {
+  return wordTokens(text)
+    .filter((t) => /[a-z]/i.test(t.text) && !STOPWORDS.has(t.text.toLowerCase()))
+    .map((t) => ({ stem: baseStem(t.text), start: t.start, end: t.end }));
+}
+
+function bigrams(seq: StemToken[]): Set<string> {
+  const out = new Set<string>();
+  for (let i = 0; i + 1 < seq.length; i++) out.add(`${seq[i].stem} ${seq[i + 1].stem}`);
+  return out;
+}
+
+/** True when `text` has the content words of `phrase` in a row (stopwords ignored, stemmed). */
+export function containsStemPhrase(text: string, phrase: string): boolean {
+  const needle = contentTokens(phrase).map((t) => t.stem);
+  if (needle.length === 0) return true;
+  const hay = contentTokens(text).map((t) => t.stem);
+  for (let i = 0; i + needle.length <= hay.length; i++) {
+    if (needle.every((s, j) => hay[i + j] === s)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the client's evidence shows a posting term: the phrase is in the source facts, or every distinctive
+ * word of it is in one evidence quote. "Collateral management" is not shown by "Reconciled daily collateral
+ * balances"; "SQL dashboards" is shown by "Built SQL queries behind 4 Tableau dashboards".
+ */
+export function termShown(term: string, evidence: string[], source: string): boolean {
+  const stems = contentStems(term);
+  if (stems.length === 0 || containsStemPhrase(source, term)) return true;
+  return evidence.some((e) => {
+    const have = new Set(tokenize(e).map(baseStem));
+    return stems.every((s) => have.has(s));
+  });
+}
+
+/**
+ * Phrases in a rewrite (two or more content words in a row) that the posting uses and the source facts don't.
+ * Not a verdict: the facts may say the same thing in other words. They are what the meaning check is asked to
+ * look at hardest, since borrowed posting language is how most overstatements get in.
+ */
+export function borrowedPhrases(candidate: string, source: string, posting: string): string[] {
+  const seq = contentTokens(candidate);
+  const inPosting = bigrams(contentTokens(posting));
+  const inSource = bigrams(contentTokens(source));
+  const spans: Array<[number, number]> = [];
+  for (let i = 0; i + 1 < seq.length; i++) {
+    const key = `${seq[i].stem} ${seq[i + 1].stem}`;
+    if (!inPosting.has(key) || inSource.has(key)) continue;
+    if (GENERIC_VERBS.has(seq[i].stem) && GENERIC_VERBS.has(seq[i + 1].stem)) continue;
+    const last = spans[spans.length - 1];
+    if (last && last[1] >= seq[i].start) last[1] = seq[i + 1].end;
+    else spans.push([seq[i].start, seq[i + 1].end]);
+  }
+  return [...new Set(spans.map(([a, b]) => candidate.slice(a, b)))].slice(0, 6);
+}

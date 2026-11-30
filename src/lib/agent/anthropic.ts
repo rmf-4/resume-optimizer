@@ -60,6 +60,15 @@ export function buildVerifyRequest(prompt: AgentPrompt) {
   return { ...buildDecideRequest(prompt), output_config: { effort: "high" as const, format: betaZodOutputFormat(VerifyOutputSchema) } };
 }
 
+/**
+ * The meaning check's second opinion (rule-5 change #4): the same prompt on a different model, so the two
+ * judges don't share one model's blind spots. Sonnet objects about twice as often as Opus.
+ */
+export const SECOND_OPINION_MODEL = "claude-sonnet-5-5";
+export function buildVerifySecondRequest(prompt: AgentPrompt) {
+  return { ...buildVerifyRequest(prompt), model: SECOND_OPINION_MODEL };
+}
+
 export type ModelUsage = { inputTokens: number; outputTokens: number };
 
 /**
@@ -75,7 +84,8 @@ export function anthropicAgentModel(apiKey: string, opts: { onUsage?: (u: ModelU
       | ReturnType<typeof buildInterviewRequest>
       | ReturnType<typeof buildImproveRequest>
       | ReturnType<typeof buildScreenRequest>
-      | ReturnType<typeof buildVerifyRequest>,
+      | ReturnType<typeof buildVerifyRequest>
+      | ReturnType<typeof buildVerifySecondRequest>,
     signal: AbortSignal,
   ): Promise<ModelResult> {
     let response;
@@ -100,5 +110,6 @@ export function anthropicAgentModel(apiKey: string, opts: { onUsage?: (u: ModelU
     improve: (prompt, signal) => call(buildImproveRequest(prompt), signal),
     screen: (prompt, signal) => call(buildScreenRequest(prompt), signal),
     verify: (prompt, signal) => call(buildVerifyRequest(prompt), signal),
+    verifySecond: (prompt, signal) => call(buildVerifySecondRequest(prompt), signal),
   };
 }

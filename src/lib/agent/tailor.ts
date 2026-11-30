@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { containsPhrase, countPhrase, findBullets, tokenize, type Bullet } from "@/lib/text";
-import { baseStem, check, contentStems, type CheckInput, type Finding, type FindingType } from "./check";
+import { baseStem, borrowedPhrases, check, containsStemPhrase, contentStems, termShown, type CheckInput, type Finding, type FindingType } from "./check";
 import { isCheckable, normalizeQuote, type Requirement } from "./decide";
 import { trustedNotes } from "./factsPrompt";
 import { neutralize } from "./prompt";
@@ -43,10 +43,21 @@ export const MAX_KEYWORD_USES = 2;
 const PLACEHOLDER = /\[[^\]]*\]|(?<![A-Za-z])[XYZ]%|\$[XYZ]\b|\bTBD\b|\?\?/g;
 const LEADING_MARKER = /^[•▪◦‣∙·●○■□➢➤►✓✔\-*–—]\s+/;
 
-export type RevertType = FindingType | "banned_opening" | "placeholder" | "too_long" | "keyword_overuse" | "first_person" | "assembled_check" | "meaning";
+export type RevertType = FindingType | "banned_opening" | "placeholder" | "too_long" | "keyword_overuse" | "first_person" | "assembled_check" | "meaning" | "borrowed_term";
 
 /** A requirement the client meets, with the quotes that show it and the terms a recruiter would search for. */
-export type MetRequirement = { quote: string; evidence: string[]; keyTerms?: string[] };
+export type MetRequirement = {
+  quote: string;
+  evidence: string[];
+  /** Key terms the evidence shows (`termShown`): the writer is told to use these. */
+  keyTerms?: string[];
+  /**
+   * Key terms of a met requirement that its evidence doesn't show (rule-5 change #4). An "or" requirement met
+   * through one option doesn't license the others: "collateral management" for a client who reconciled
+   * collateral balances. A rewrite that adds one is reverted.
+   */
+  unshown?: string[];
+};
 
 const FIRST_PERSON = /\b(?:I|my|me|mine|myself)\b/;
 export type RevertReason = { type: RevertType; text: string };
@@ -58,7 +69,7 @@ export type KeptRewrite = {
    * Posting words for a requirement the client meets, put on a bullet the decide step didn't link to that
    * requirement. Kept, but the coach must confirm each one is true for this bullet.
    */
-  review?: { text: string; requirement: string }[];
+  review?: { text: string; requirement: string; why?: string }[];
 };
 export type RevertedRewrite = Omit<KeptRewrite, "review"> & { reasons: RevertReason[] };
 
@@ -388,6 +399,11 @@ export function applyRewrites(args: {
     if (met) {
       // Hard check: gap words, numbers, names, scope, self-praise... Met requirements' words never block.
       reasons.push(...checkFn({ candidate: text, source, posting, gaps, supported: met.map((r) => r.quote), baseline }));
+      for (const term of new Set(met.flatMap((r) => r.unshown ?? []))) {
+        if (contentStems(term).length >= 2 && containsStemPhrase(text, term) && !containsStemPhrase(baseline, term)) {
+          reasons.push({ type: "borrowed_term", text: term });
+        }
+      }
       // Soft check: a met requirement's words on a bullet that isn't its evidence go to the coach to confirm.
       const linked = linkedTo(bullet.text, notes, met);
       const unlinked = met.filter((r) => !linked.includes(r));
@@ -588,9 +604,20 @@ export async function runTailor(
   // Only requirements a resume can show feed the tailor: traits are never gaps to fill or words to echo (A-67).
   const nonPerson = decided.requirements.filter(isCheckable);
   const metReqs: Requirement[] = nonPerson.filter((r) => r.evidence.length > 0);
-  const met: MetRequirement[] = metReqs.map((r) => ({ quote: r.quote, evidence: r.evidence, keyTerms: r.key_terms }));
+  const sourceText = composeSource(cleaned.resume, trustedNotes(cleaned.notes ?? "") || undefined);
+  // Only the key terms a requirement's own evidence shows are offered to the writer (rule-5 change #4).
+  const met: MetRequirement[] = metReqs.map((r) => {
+    const terms = r.key_terms ?? [];
+    const shown = terms.filter((t) => termShown(t, r.evidence, sourceText));
+    return { quote: r.quote, evidence: r.evidence, keyTerms: shown, unshown: terms.filter((t) => !shown.includes(t)) };
+  });
   const gaps = nonPerson.filter((r) => r.evidence.length === 0).map((r) => r.quote);
-  const keywords = [...new Set([...met.flatMap((r) => r.keyTerms ?? []), ...met.map((r) => r.quote).filter((q) => q.split(/\s+/).length <= 4)])];
+  const keywords = [
+    ...new Set([
+      ...met.flatMap((r) => r.keyTerms ?? []),
+      ...met.filter((r) => r.quote.split(/\s+/).length <= 4 && termShown(r.quote, r.evidence, sourceText)).map((r) => r.quote),
+    ]),
+  ];
   const base = { resume: cleaned.resume, notes: trustedNotes(cleaned.notes ?? "") || undefined, posting: cleaned.posting, bullets, keywords, gaps, met };
   const finish = (raw: unknown): TailorOutcome => ({
     ok: true,
@@ -607,7 +634,8 @@ export async function runTailor(
     supported: met.map((r) => {
       const echoed = echoReport(cleaned.resume, cleaned.resume, [r]).after > 0;
       const terms = r.keyTerms?.length ? ` (key terms: ${r.keyTerms.map((k) => `"${k}"`).join(", ")})` : "";
-      return `${r.quote}${terms} (shown by: "${redactContacts(r.evidence[0])}")${echoed ? "" : " (not yet in the resume's wording)"}`;
+      const unshown = r.unshown?.length ? ` (the evidence doesn't show ${r.unshown.map((k) => `"${k}"`).join(", ")}: never use those words)` : "";
+      return `${r.quote}${terms}${unshown} (shown by: "${redactContacts(r.evidence[0])}")${echoed ? "" : " (not yet in the resume's wording)"}`;
     }),
     gaps,
     skillLines: skillLines.map((l) => ({ id: l.id, label: l.label, items: l.items })),
@@ -620,7 +648,7 @@ export async function runTailor(
   );
   if (!step.ok) return step;
   const first = applyRewrites({ ...base, raw: step.value });
-  const checked = await meaningCheck(first, step.value, (raw) => applyRewrites({ ...base, raw }), decided.context.source, model, opts);
+  const checked = await meaningCheck(first, step.value, (raw) => applyRewrites({ ...base, raw }), decided.context.source, cleaned.posting, model, opts);
   return { ok: true, result: { ...checked, mode: model.mode, preparedAnyway: decided.decision !== "apply" } };
 }
 
@@ -643,6 +671,7 @@ async function meaningCheck(
   raw: unknown,
   reapply: (raw: unknown) => AppliedRewrites,
   source: string,
+  posting: string,
   model: AgentModel,
   opts: RunOptions,
 ): Promise<AppliedRewrites> {
@@ -650,32 +679,50 @@ async function meaningCheck(
   if (!model.verify) return flagAll(first);
   const vctx: VerifyContext = {
     source,
-    rewrites: first.kept.map((k) => ({ id: k.bulletId, original: redactContacts(k.original), rewrite: redactContacts(k.rewrite) })),
+    rewrites: first.kept.map((k) => ({
+      id: k.bulletId,
+      original: redactContacts(k.original),
+      rewrite: redactContacts(k.rewrite),
+      fromPosting: borrowedPhrases(k.rewrite, source, posting),
+    })),
   };
   const ids = vctx.rewrites.map((r) => r.id);
   const prompt = buildVerifyPrompt(vctx);
-  const step = await callModelStep((signal) => model.verify!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts);
+  const [step, second] = await Promise.all([
+    callModelStep((signal) => model.verify!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts),
+    model.verifySecond ? callModelStep((signal) => model.verifySecond!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts) : null,
+  ]);
   if (!step.ok) return flagAll(first);
   const blamed = step.value.filter((v) => !v.supported);
-  if (blamed.length === 0) return first;
+  // Second opinion: where only the second model objects, keep the rewrite and show the coach the words.
+  const doubted = second?.ok ? second.value.filter((v) => !v.supported && !blamed.some((b) => b.id === v.id)) : [];
+  const withDoubts = (a: AppliedRewrites): AppliedRewrites => {
+    if (doubted.length === 0) return a;
+    const kept = a.kept.map((k) => {
+      const d = doubted.find((x) => x.id === k.bulletId);
+      return d ? { ...k, review: [...(k.review ?? []), { text: d.unsupportedWords || k.rewrite, requirement: "", why: d.why }] } : k;
+    });
+    return { ...a, kept, counts: { ...a.counts, flaggedForReview: kept.filter((k) => k.review).length } };
+  };
+  if (blamed.length === 0) return withDoubts(first);
 
   const blamedIds = new Set(blamed.map((b) => b.id));
   const parsed = LenientTailorSchema.parse(raw);
-  const second = reapply({ ...parsed, rewrites: parsed.rewrites.filter((r) => !blamedIds.has(r.bullet_id)) });
+  const again = reapply({ ...parsed, rewrites: parsed.rewrites.filter((r) => !blamedIds.has(r.bullet_id)) });
   const meaningReverts: RevertedRewrite[] = blamed.map((b) => {
     const k = first.kept.find((x) => x.bulletId === b.id)!;
     const text = b.unsupportedWords ? `"${b.unsupportedWords}": ${b.why}` : b.why;
     return { bulletId: k.bulletId, original: k.original, rewrite: k.rewrite, reasons: [{ type: "meaning", text }] };
   });
-  const reverted = [...second.reverted, ...meaningReverts].sort((a, b) => a.bulletId - b.bulletId);
-  return {
-    ...second,
+  const reverted = [...again.reverted, ...meaningReverts].sort((a, b) => a.bulletId - b.bulletId);
+  return withDoubts({
+    ...again,
     reverted,
     counts: {
-      ...second.counts,
+      ...again.counts,
       requested: first.counts.requested,
       reverted: reverted.length,
-      revertsByType: { ...second.counts.revertsByType, meaning: meaningReverts.length },
+      revertsByType: { ...again.counts.revertsByType, meaning: meaningReverts.length },
     },
-  };
+  });
 }

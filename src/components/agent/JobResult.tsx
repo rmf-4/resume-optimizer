@@ -170,7 +170,8 @@ export function JobResult(props: {
                   Check this is true here:{" "}
                   {k.review.map((r, i) => (
                     <span key={i}>
-                      {i > 0 && "; "}&ldquo;{r.text}&rdquo; (from &ldquo;{r.requirement}&rdquo;)
+                      {i > 0 && "; "}&ldquo;{r.text}&rdquo;{" "}
+                      {r.requirement ? <>(from &ldquo;{r.requirement}&rdquo;)</> : r.why ? <>(a second check: {r.why})</> : null}
                     </span>
                   ))}
                 </p>

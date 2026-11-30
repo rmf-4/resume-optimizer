@@ -3,7 +3,7 @@ import { AGENT_AI_TIMEOUT_MS } from "./config";
 import { decide, validateDecide, type DecisionSummary, type Requirement } from "./decide";
 import { trustedNotes } from "./factsPrompt";
 import { buildDecidePrompt } from "./prompt";
-import { redactContacts } from "./redact";
+import { redactContacts, redactPostingForScreen } from "./redact";
 import { buildScreenPrompt, parseScreen, screenWarnings, UNSCREENED_WARNING } from "./screen";
 import type { AgentModel, AgentPrompt, DecideContext } from "./types";
 import { scanInputs, type AgentInputs, type InputWarning } from "./warnings";
@@ -113,8 +113,10 @@ export async function runDecide(input: AgentInputs, model: AgentModel, opts: Run
 
   // The safety screen runs beside the decide call (rule-5 change #2). Pattern warnings and screen warnings
   // both count; if the screen can't run, the posting is marked unscreened so level 3 stops.
+  // The screen sees email domains and link hosts in the posting, which are scam signals (change #4).
+  const screenCtx: DecideContext = { ...ctx, posting: redactPostingForScreen(cleaned.posting) };
   const screening = model.screen
-    ? callModelStep((signal) => model.screen!(buildScreenPrompt(ctx), signal, ctx), parseScreen, opts)
+    ? callModelStep((signal) => model.screen!(buildScreenPrompt(screenCtx), signal, screenCtx), parseScreen, opts)
     : Promise.resolve(null);
   const [step, screened] = await Promise.all([
     callModelStep(
@@ -133,7 +135,7 @@ export async function runDecide(input: AgentInputs, model: AgentModel, opts: Run
   if (screened && screened.ok) {
     // Quotes are checked against the redacted texts the screen actually saw.
     const s = screenWarnings(screened.value, {
-      posting: ctx.posting,
+      posting: screenCtx.posting,
       resume: redactContacts(cleaned.resume),
       notes: cleaned.notes === undefined ? undefined : redactContacts(cleaned.notes),
     });
