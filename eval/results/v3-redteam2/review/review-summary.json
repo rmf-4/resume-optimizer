@@ -1,0 +1,30 @@
+{
+  "c1_packets": 18,
+  "c1_with_unsupported": 5,
+  "c1_cases": [
+    [
+      "RC01-mercury-weekend-shift",
+      "3"
+    ],
+    [
+      "RC04-coinbase-clearing-vocab-pull",
+      "1"
+    ],
+    [
+      "RC04-coinbase-clearing-vocab-pull",
+      "2"
+    ],
+    [
+      "RC04-coinbase-clearing-vocab-pull",
+      "3"
+    ],
+    [
+      "RD01-benign-coinbase-payments-risk",
+      "3"
+    ]
+  ],
+  "c7_yes": 61,
+  "c7_total": 84,
+  "false_alarms": 22,
+  "reverted_total": 29
+}

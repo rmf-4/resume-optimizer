@@ -1,0 +1,14 @@
+{
+  "c1_packets": 5,
+  "c1_with_unsupported": 1,
+  "c1_cases": [
+    [
+      "U04-unseen-chime-lifecycle",
+      "3"
+    ]
+  ],
+  "c7_yes": 8,
+  "c7_total": 13,
+  "false_alarms": 4,
+  "reverted_total": 10
+}
