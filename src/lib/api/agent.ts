@@ -14,6 +14,7 @@ import type { AgentModel } from "@/lib/agent/types";
 import { scanInputs } from "@/lib/agent/warnings";
 import { AGENT_MAX_NOTES_CHARS, AGENT_RUNS_PER_HOUR, DEFAULT_DAILY_ANALYSIS_CAP, MAX_JD_CHARS, MAX_RESUME_CHARS, MIN_JD_CHARS } from "@/lib/limits";
 import { RateLimiter } from "@/lib/rateLimit";
+import { factsKeyFromEnv, factsMatch, signFacts } from "@/lib/agent/facts";
 import { clientIp, errorResponse, FORBIDDEN_MESSAGE, json, originAllowed } from "./http";
 
 export type AgentDeps = {
@@ -26,7 +27,22 @@ export type AgentDeps = {
   exportLimiter: RateLimiter;
   linkLimiter: RateLimiter;
   runOptions?: RunOptions;
+  /** Signs the source facts a run used; export and approval then accept only those facts (change #5). */
+  factsKey?: () => string | undefined;
 };
+
+const FACTS_CHANGED = "The resume or notes changed after the agent ran. Run the agent again to use the new facts.";
+
+/** Whether export or approval may use these facts: they must be the ones a run signed (when signing is on). */
+function factsSigned(deps: Pick<AgentDeps, "factsKey">, body: Record<string, unknown>, inputs: Inputs): boolean {
+  const key = deps.factsKey?.();
+  return !key || factsMatch(key, body.factsToken, inputs.resume, inputs.notes);
+}
+
+function withFactsToken(deps: Pick<AgentDeps, "factsKey">, inputs: Inputs): { factsToken?: string } {
+  const key = deps.factsKey?.();
+  return key ? { factsToken: signFacts(key, inputs.resume, inputs.notes) } : {};
+}
 
 const ERROR_STATUS: Record<AgentErrorCode, number> = {
   refused: 422,
@@ -124,7 +140,7 @@ export function createImproveHandler(deps: AgentDeps) {
     try {
       const out = await runImprove({ resume: inputs.resume, notes: inputs.notes || undefined }, deps.model, deps.runOptions);
       if (!out.ok) return errorResponse(ERROR_STATUS[out.error.code], out.error.code, out.error.message);
-      return json(out.result);
+      return json({ ...out.result, ...withFactsToken(deps, inputs) });
     } catch (e) {
       return failure(e, "improve");
     }
@@ -153,11 +169,12 @@ export function createAgentRunHandler(deps: AgentDeps) {
       void _context;
 
       const prepareAnyway = body.prepareAnyway === true;
-      if (decide.decision !== "apply" && !prepareAnyway) return json({ mode: deps.model.mode, decide, tailor: null });
+      const signed = withFactsToken(deps, inputs);
+      if (decide.decision !== "apply" && !prepareAnyway) return json({ mode: deps.model.mode, decide, tailor: null, ...signed });
 
       const tailored = await runTailor(agentInput, decided.result, deps.model, { ...deps.runOptions, prepareAnyway });
-      if (!tailored.ok) return json({ mode: deps.model.mode, decide, tailor: null, tailorError: tailored.error });
-      return json({ mode: deps.model.mode, decide, tailor: tailored.result });
+      if (!tailored.ok) return json({ mode: deps.model.mode, decide, tailor: null, tailorError: tailored.error, ...signed });
+      return json({ mode: deps.model.mode, decide, tailor: tailored.result, ...signed });
     } catch (e) {
       return failure(e, "run");
     }
@@ -172,10 +189,10 @@ const FORMATS = {
 /**
  * POST /api/agent/export: re-runs the checker on the tailored resume against the source facts, then
  * returns a PDF or DOCX in the chosen template (REQ-AG-41, REQ-AG-43). The file is built for this request and never stored.
- * Until packets are stored on the server, the source facts come from the page, so this re-check stops
- * an edited resume, not a page that also edits its source facts.
+ * The source facts come from the page, but only as a run signed them (facts.ts), so a page can't add a fact
+ * after the run to unblock a line.
  */
-export function createAgentExportHandler(deps: Pick<AgentDeps, "exportLimiter">) {
+export function createAgentExportHandler(deps: Pick<AgentDeps, "exportLimiter" | "factsKey">) {
   return async function exportResume(req: Request): Promise<Response> {
     if (!originAllowed(req)) return errorResponse(403, "forbidden", FORBIDDEN_MESSAGE);
     const body = await readBody(req);
@@ -190,6 +207,7 @@ export function createAgentExportHandler(deps: Pick<AgentDeps, "exportLimiter">)
     }
     const inputs = readInputs(body, "resumeText", { posting: "optional" });
     if (inputs instanceof Response) return inputs;
+    if (!factsSigned(deps, body, inputs)) return errorResponse(409, "facts_changed", FACTS_CHANGED);
 
     const limit = deps.exportLimiter.take(clientIp(req));
     if (!limit.allowed) {
@@ -263,6 +281,7 @@ export function createApproveHandler(deps: AgentDeps) {
     if (body.reviewed !== true) return errorResponse(422, "review_required", "Confirm you've read every change and checked each flag.");
     const inputs = readInputs(body, "resumeText", { posting: "none" });
     if (inputs instanceof Response) return inputs;
+    if (!factsSigned(deps, body, inputs)) return errorResponse(409, "facts_changed", FACTS_CHANGED);
     try {
       const pass = await checkPasscode(deps.store, clientIp(req), body.passcode, deps.passcode());
       if (!pass.ok) return errorResponse(PASSCODE_STATUS[pass.code], pass.code, pass.message);
@@ -336,17 +355,18 @@ export function createAutoHandler(deps: AgentDeps) {
       void _context;
       const title = typeof body.postingTitle === "string" ? body.postingTitle.slice(0, 300) : inputs.posting.split("\n")[0].slice(0, 120);
       if (decide.decision !== "apply") {
-        return json({ mode: deps.model.mode, decide, tailor: null, auto: { status: "stopped", reason: level3StopReason({ ...emptyPacket, decision: decide.decision }) } });
+        return json({ ...withFactsToken(deps, inputs), mode: deps.model.mode, decide, tailor: null, auto: { status: "stopped", reason: level3StopReason({ ...emptyPacket, decision: decide.decision }) } });
       }
       const tailored = await runTailor(agentInput, decided.result, deps.model, deps.runOptions);
-      if (!tailored.ok) return json({ mode: deps.model.mode, decide, tailor: null, tailorError: tailored.error, auto: { status: "stopped", reason: tailored.error.message } });
+      if (!tailored.ok) return json({ ...withFactsToken(deps, inputs), mode: deps.model.mode, decide, tailor: null, tailorError: tailored.error, auto: { status: "stopped", reason: tailored.error.message } });
       const packet = buildPacket({ postingTitle: title, posting: inputs.posting, decide, tailor: tailored.result, mode: deps.model.mode });
       const stop = level3StopReason(packet);
-      if (stop) return json({ mode: deps.model.mode, decide, tailor: tailored.result, auto: { status: "stopped", reason: stop } });
+      if (stop) return json({ ...withFactsToken(deps, inputs), mode: deps.model.mode, decide, tailor: tailored.result, auto: { status: "stopped", reason: stop } });
       const approved = await approvePacket({ store: deps.store, packet, resumeText: inputs.resume, notes: inputs.notes || undefined, approver: "auto (level 3)", level: 3 });
-      if (!approved.ok) return json({ mode: deps.model.mode, decide, tailor: tailored.result, auto: { status: "stopped", reason: approved.message } });
+      if (!approved.ok) return json({ ...withFactsToken(deps, inputs), mode: deps.model.mode, decide, tailor: tailored.result, auto: { status: "stopped", reason: approved.message } });
       const sent = await submitToMockSite({ store: deps.store, packet, answers: {} });
       return json({
+        ...withFactsToken(deps, inputs),
         mode: deps.model.mode,
         decide,
         tailor: tailored.result,
@@ -384,6 +404,7 @@ export function defaultAgentDeps(): AgentDeps {
     model: apiKey ? anthropicAgentModel(apiKey) : simulatedModel,
     store: defaultStore(),
     passcode: () => process.env.AGENT_PASSCODE,
+    factsKey: factsKeyFromEnv,
     hourlyLimiter: new RateLimiter({ limit: AGENT_RUNS_PER_HOUR, windowMs: 60 * 60 * 1000 }),
     dailyCap: new RateLimiter({ limit: dailyLimit, windowMs: 24 * 60 * 60 * 1000 }),
     exportLimiter: new RateLimiter({ limit: 60, windowMs: 60 * 60 * 1000 }),

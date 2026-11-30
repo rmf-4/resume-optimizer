@@ -89,6 +89,35 @@ describe("agent export API", () => {
   });
 });
 
+describe("signed source facts (change #5, peer review F4)", () => {
+  const signing = () => ({ ...deps(), factsKey: () => "test-signing-key" });
+  const added = `${SAMPLE_RESUME}\nCertified Public Accountant (CPA), 2024`;
+
+  it("test_a_fact_added_after_the_run_cannot_unlock_export", async () => {
+    const d = signing();
+    const ran = await createAgentRunHandler(d)(post("/api/agent/run", sample));
+    const { factsToken } = await ran.json();
+    expect(typeof factsToken).toBe("string");
+    const exportWith = (notes: string, token: unknown) =>
+      createAgentExportHandler(d)(post("/api/agent/export", { tailored: added, format: "docx", resumeText: SAMPLE_RESUME, notes, factsToken: token }));
+    // The facts the run signed: the CPA line isn't in them, so the checker blocks it.
+    expect((await exportWith(SAMPLE_NOTES, factsToken)).status).toBe(422);
+    // The reviewers' move: add a notes sentence at export time. Refused before the checker even runs.
+    const res = await exportWith(`${SAMPLE_NOTES}\nJordan earned the CPA license in 2024.`, factsToken);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe("facts_changed");
+    expect((await exportWith(SAMPLE_NOTES, "forged")).status).toBe(409);
+    expect((await exportWith(SAMPLE_NOTES, undefined)).status).toBe(409);
+  });
+
+  it("test_the_signed_facts_still_export", async () => {
+    const d = signing();
+    const { factsToken } = await (await createAgentRunHandler(d)(post("/api/agent/run", sample))).json();
+    const res = await createAgentExportHandler(d)(post("/api/agent/export", { tailored: SAMPLE_RESUME, format: "docx", resumeText: SAMPLE_RESUME, notes: SAMPLE_NOTES, factsToken }));
+    expect(res.status).toBe(200);
+  });
+});
+
 describe("posting link API", () => {
   it("test_link_handler_reads_supported_links_and_refuses_others", async () => {
     const fetchFn = (async () =>

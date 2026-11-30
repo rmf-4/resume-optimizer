@@ -65,6 +65,7 @@ export const REVERT: Record<RevertType, string> = {
   assembled_check: "failed the whole-resume check",
   meaning: "says more than the facts do",
   borrowed_term: "uses posting words the evidence doesn't show",
+  causal_claim: "claims the client caused a result the facts only report",
 };
 
 export function reasonsText(reasons: { type: RevertType; text: string }[]): ReactNode {
@@ -96,7 +97,7 @@ const TEMPLATE_CHOICES: { id: TemplateChoice; label: string; description: string
  * Template choice and downloads. The server re-checks `text` against the resume and notes before building the
  * file (REQ-AG-43), so those go along with it.
  */
-export function ExportPanel(props: { text: string; resumeText: string; notes: string; posting?: string; fileStem: string }) {
+export function ExportPanel(props: { text: string; resumeText: string; notes: string; posting?: string; fileStem: string; factsToken?: string }) {
   const [template, setTemplate] = useState<TemplateChoice>("classic");
   const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,7 +111,7 @@ export function ExportPanel(props: { text: string; resumeText: string; notes: st
       const res = await fetch("/api/agent/export", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ resumeText: props.resumeText, notes: props.notes, posting: props.posting ?? "", tailored: props.text, format, template }),
+        body: JSON.stringify({ resumeText: props.resumeText, notes: props.notes, posting: props.posting ?? "", tailored: props.text, format, template, factsToken: props.factsToken }),
       });
       if (!res.ok) return setError(messageFrom(res, await readJson(res), "The download failed. Please try again."));
       const url = URL.createObjectURL(await res.blob());

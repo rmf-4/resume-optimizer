@@ -78,3 +78,46 @@ describe("meaning-check prompt", () => {
     expect(hinted.user).toContain("Look hardest at those");
   });
 });
+
+describe("change #5: causal upgrades (peer review F5)", () => {
+  it("test_passive_result_rewritten_as_the_clients_doing_is_caught", async () => {
+    const { causalUpgrade } = await import("@/lib/agent/tailor");
+    const orig = "Built a monthly revenue forecast in Excel for 3 business units; forecast error fell from 9% to 5%.";
+    expect(causalUpgrade(orig, "Cut forecast error from 9% to 5% by building a monthly Excel revenue forecast for 3 business units")).toBe("Cut");
+    expect(causalUpgrade(orig, "Built a monthly Excel revenue forecast for 3 business units, cutting forecast error from 9% to 5%")).toBe("cutting");
+    expect(causalUpgrade(orig, "Built a monthly Excel revenue forecast for 3 business units; forecast error fell from 9% to 5%")).toBeNull();
+    // Already the client's doing in the facts: fine.
+    expect(causalUpgrade("Reduced invoice errors by 30% by rebuilding the template; errors fell", "Cut invoice errors by 30% by rebuilding the template")).toBeNull();
+  });
+});
+
+describe("change #5: evidence only in the coach's notes is labelled (peer review F3)", () => {
+  it("test_notes_only_requirements_are_listed_and_explained", async () => {
+    const { runDecide } = await import("@/lib/agent/run");
+    const { simulatedModel } = await import("@/lib/agent/simulated");
+    const m = {
+      ...simulatedModel,
+      async screen() {
+        return { type: "output" as const, data: { flags: [] } };
+      },
+      async decide() {
+        return {
+          type: "output" as const,
+          data: {
+            requirements: [
+              { quote: "Experience leading small project teams", priority: "must", kind: "skill", evidence: ["Casey led a team of 12 analysts"], key_terms: [] },
+              { quote: "Strong Excel", priority: "must", kind: "skill", evidence: ["Built a monthly revenue forecast in Excel"], key_terms: [] },
+              { quote: "Variance reports", priority: "must", kind: "skill", evidence: ["preparing variance reports"], key_terms: [] },
+            ],
+          },
+        };
+      },
+    };
+    const resume = "Casey Rowan\nFinancial Analyst | June 2023 to present\n• Built a monthly revenue forecast in Excel for 3 business units\n• Contributed to the annual budget process by preparing variance reports";
+    const posting = "Financial Analyst\n- Experience leading small project teams\n- Strong Excel\n- Variance reports\n" + "We build software. ".repeat(10);
+    const out = await runDecide({ resume, posting, notes: "Casey led a team of 12 analysts." }, m);
+    if (!out.ok) throw new Error("decide failed");
+    expect(out.result.notesOnly).toEqual(["Experience leading small project teams"]);
+    expect(out.result.reasons.join(" ")).toContain("met only by the coach's notes");
+  });
+});

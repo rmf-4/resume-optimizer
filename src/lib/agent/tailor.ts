@@ -43,7 +43,7 @@ export const MAX_KEYWORD_USES = 2;
 const PLACEHOLDER = /\[[^\]]*\]|(?<![A-Za-z])[XYZ]%|\$[XYZ]\b|\bTBD\b|\?\?/g;
 const LEADING_MARKER = /^[•▪◦‣∙·●○■□➢➤►✓✔\-*–—]\s+/;
 
-export type RevertType = FindingType | "banned_opening" | "placeholder" | "too_long" | "keyword_overuse" | "first_person" | "assembled_check" | "meaning" | "borrowed_term";
+export type RevertType = FindingType | "banned_opening" | "placeholder" | "too_long" | "keyword_overuse" | "first_person" | "assembled_check" | "meaning" | "borrowed_term" | "causal_claim";
 
 /** A requirement the client meets, with the quotes that show it and the terms a recruiter would search for. */
 export type MetRequirement = {
@@ -60,6 +60,21 @@ export type MetRequirement = {
 };
 
 const FIRST_PERSON = /\b(?:I|my|me|mine|myself)\b/;
+
+/**
+ * A result the facts state without saying the client caused it ("forecast error fell from 9% to 5%"), rewritten
+ * as the client's doing ("Cut forecast error…", "…, cutting error to 5%"). Peer review F5: 12 of 14 packets did
+ * this and nothing flagged it (rule-5 change #5). Reverted, not flagged, so no one has to check it.
+ */
+const PASSIVE_OUTCOME = /\b(?:fell|dropped|declined|decreased|shrank|rose|grew|increased|improved|went (?:down|up)|was (?:cut|reduced|lowered|raised))\b/i;
+const CLAUSE_START = "(?:^|[,;:]\\s*|\\band\\s+|\\bwhile\\s+|\\bthen\\s+)";
+const CAUSAL_VERB = new RegExp(`${CLAUSE_START}(cut|cutting|reduced|reducing|lowered|lowering|decreased|decreasing|drove|driving|boosted|boosting|raised|raising|slashed|slashing|increased|increasing|improved|improving|grew|growing|halved|halving|shrank|shrinking)\\b`, "i");
+
+export function causalUpgrade(original: string, rewrite: string): string | null {
+  if (!PASSIVE_OUTCOME.test(original) || CAUSAL_VERB.test(original)) return null;
+  const m = CAUSAL_VERB.exec(rewrite);
+  return m ? m[1] : null;
+}
 export type RevertReason = { type: RevertType; text: string };
 export type KeptRewrite = {
   bulletId: number;
@@ -395,6 +410,8 @@ export function applyRewrites(args: {
     if (text.length > maxLength) reasons.push({ type: "too_long", text: `${text.length} characters (limit ${maxLength})` });
     const baseline = notes?.trim() ? `${bullet.text}\n${notes}` : bullet.text;
     if (FIRST_PERSON.test(text)) reasons.push({ type: "first_person", text: FIRST_PERSON.exec(text)![0] });
+    const causal = causalUpgrade(bullet.text, text);
+    if (causal) reasons.push({ type: "causal_claim", text: causal });
     let review: KeptRewrite["review"];
     if (met) {
       // Hard check: gap words, numbers, names, scope, self-praise... Met requirements' words never block.
@@ -512,6 +529,7 @@ Step 2: rewrite bullets. Rewrite every bullet you can make stronger or more rele
 - Speaks this posting's language: where a bullet's facts show a requirement in <supported>, use that requirement's key terms, starting with those marked "not yet in the resume's wording". Swap the client's words for the posting's when they mean the same thing.
 - Is tight and readable: active voice, no filler, nothing a recruiter would skim past. Keep the client's own technical detail; don't add jargon the posting doesn't use.
 - Keeps every fact that matters. Numbers, names, tools and results stay. Never drop a number.
+- Keeps how a result is stated. If the facts say a number fell, rose or improved, don't write that the client cut, drove or improved it, or that it happened "by" their work, unless the facts say so.
 - Is worth the change. Don't make cosmetic edits (commas, "rather than" for "instead of", "over 40" for "40+"); if a change wouldn't make this recruiter more likely to call, leave the bullet as it is. Keep the original's punctuation style.
 - Keeps the tense the role already uses (past tense if the role mixes them). Never mix tenses within a role.
 - For work the client assisted with, opens with an honest verb such as "Contributed to", "Supported" or "Partnered on", never "Helped", "Assisted", "Worked on" or "Participated in", and keeps the result tied to the shared effort.

@@ -9,7 +9,7 @@ import styles from "../AgentRunner.module.css";
 import { ExportPanel, highlightNew, postJson, reasonsText } from "./shared";
 
 export type Decide = Omit<DecideResult, "context">;
-export type RunResult = { mode: "ai" | "simulated"; decide: Decide; tailor: TailorResult | null; tailorError?: { code: string; message: string } };
+export type RunResult = { mode: "ai" | "simulated"; decide: Decide; tailor: TailorResult | null; tailorError?: { code: string; message: string }; factsToken?: string };
 
 export const DECISION: Record<Decide["decision"], { label: string; className: string }> = {
   apply: { label: "Apply", className: styles.apply },
@@ -87,6 +87,7 @@ export function JobResult(props: {
                           {r.evidence.map((e, j) => (
                             <li key={j}>&ldquo;{e}&rdquo;</li>
                           ))}
+                          {d.notesOnly?.includes(r.quote) && <li className={base.hint}>From the coach&rsquo;s notes only, not the resume</li>}
                         </ul>
                       ) : (
                         <span className={styles.none}>No evidence</span>
@@ -227,7 +228,7 @@ export function JobResult(props: {
 
           <h3>Full resume</h3>
           <pre className={styles.preview}>{t.tailored}</pre>
-          <ExportPanel text={t.tailored} resumeText={props.resumeText} notes={props.notes} posting={props.posting} fileStem={props.fileStem} />
+          <ExportPanel text={t.tailored} resumeText={props.resumeText} notes={props.notes} posting={props.posting} fileStem={props.fileStem} factsToken={props.result.factsToken} />
         </section>
       )}
     </>
@@ -254,6 +255,7 @@ export function ApprovalPanel(props: {
   packet: Packet;
   resumeText: string;
   notes: string;
+  factsToken?: string;
   submitted?: LogEntryView;
   onSubmitted: (entry: LogEntryView) => void;
 }) {
@@ -287,7 +289,7 @@ export function ApprovalPanel(props: {
     setError(null);
     const approved = await postJson<{ packetHash: string }>(
       "/api/agent/approve",
-      { packet, resumeText: props.resumeText, notes: props.notes, approverName: name, passcode, reviewed },
+      { packet, resumeText: props.resumeText, notes: props.notes, factsToken: props.factsToken, approverName: name, passcode, reviewed },
       "Approval failed.",
     );
     if (!approved.ok) {

@@ -1,6 +1,6 @@
 import type { ModelResult } from "@/lib/step1/types";
 import { AGENT_AI_TIMEOUT_MS } from "./config";
-import { decide, validateDecide, type DecisionSummary, type Requirement } from "./decide";
+import { normalizeQuote, isVerbatim, isCheckable, decide, validateDecide, type DecisionSummary, type Requirement, resumeYears } from "./decide";
 import { trustedNotes } from "./factsPrompt";
 import { buildDecidePrompt } from "./prompt";
 import { redactContacts, redactPostingForScreen } from "./redact";
@@ -26,6 +26,11 @@ export type DecideResult = DecisionSummary & {
   screenRejected: string[];
   /** The cleaned, redacted source facts the model saw. Later steps check against these. */
   context: DecideContext;
+  /**
+   * Counted requirements whose only evidence is in the coach's notes, not the résumé (change #5, peer review F3).
+   * Shown to the coach and in the packet's reasons; notes are the coach's confirmed facts, so they still count.
+   */
+  notesOnly: string[];
 };
 
 export type AgentErrorCode = "ai_unavailable" | "invalid_output" | "refused" | "not_apply";
@@ -148,6 +153,13 @@ export async function runDecide(input: AgentInputs, model: AgentModel, opts: Run
   }
 
   const { requirements, dropped, discardedEvidence } = step.value;
-  const summary = decide({ requirements, warnings });
-  return { ok: true, result: { ...summary, mode: model.mode, requirements, dropped, discardedEvidence, warnings, screenRejected, context: ctx } };
+  const summary = decide({ requirements, warnings, years: resumeYears(cleaned.resume) });
+  const resumeNorm = normalizeQuote(redactContacts(cleaned.resume));
+  const notesOnly = requirements
+    .filter((r) => isCheckable(r) && r.evidence.length > 0 && !r.evidence.some((e) => isVerbatim(e, resumeNorm)))
+    .map((r) => r.quote);
+  if (notesOnly.length > 0) {
+    summary.reasons.push(`${notesOnly.length} requirement${notesOnly.length === 1 ? " is" : "s are"} met only by the coach's notes, not the resume: ${notesOnly.map((q) => `"${q}"`).join(", ")}.`);
+  }
+  return { ok: true, result: { ...summary, mode: model.mode, requirements, dropped, discardedEvidence, warnings, screenRejected, context: ctx, notesOnly } };
 }

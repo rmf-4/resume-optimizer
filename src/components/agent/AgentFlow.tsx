@@ -22,7 +22,8 @@ const MAX_JOBS = 10;
 type Job = { id: string; title: string; text: string; url?: string };
 type AutoOutcome = { status: "submitted"; entry: LogEntryView } | { status: "stopped"; reason: string };
 type JobRun = { status: "running" | "done" | "failed"; result?: RunResult; error?: string; auto?: AutoOutcome; submitted?: LogEntryView };
-type Master = { text: string; accepted: boolean };
+/** `factsToken`: the server's signature on the resume and notes the master was built from (change #5). */
+type Master = { text: string; accepted: boolean; factsToken?: string };
 type Saved = {
   resumeText: string | null;
   confirmed: boolean;
@@ -164,7 +165,7 @@ export default function AgentFlow({ simulated }: { simulated: boolean }) {
   }
 
   // ---------- step 4 ----------
-  type Improved = ImproveResult & { mode: "ai" | "simulated" };
+  type Improved = ImproveResult & { mode: "ai" | "simulated"; factsToken?: string };
   const [improve, setImprove] = useState<Improved | null>(null);
   const [improving, setImproving] = useState(false);
   const [improveError, setImproveError] = useState<string | null>(null);
@@ -175,7 +176,7 @@ export default function AgentFlow({ simulated }: { simulated: boolean }) {
     setImproving(false);
     if (!out.ok) return setImproveError(out.message);
     setImprove(out.data);
-    patch({ master: { text: out.data.master, accepted: false } });
+    patch({ master: { text: out.data.master, accepted: false, factsToken: out.data.factsToken } });
   }
 
   // ---------- step 5 ----------
@@ -570,7 +571,7 @@ export default function AgentFlow({ simulated }: { simulated: boolean }) {
             <>
               <h3>Full resume</h3>
               <pre className={styles.preview}>{master.text}</pre>
-              <ExportPanel text={master.text} resumeText={resumeText ?? ""} notes={allNotes} fileStem="resume" />
+              <ExportPanel text={master.text} resumeText={resumeText ?? ""} notes={allNotes} fileStem="resume" factsToken={master.factsToken} />
               <div className={styles.row}>
                 <button
                   type="button"
@@ -797,6 +798,7 @@ export default function AgentFlow({ simulated }: { simulated: boolean }) {
               })}
               resumeText={baseResume}
               notes={allNotes}
+              factsToken={selectedRun.result.factsToken}
               submitted={selectedRun.submitted}
               onSubmitted={(entry) => setRuns((r) => ({ ...r, [selectedJob.id]: { ...r[selectedJob.id], submitted: entry } }))}
             />

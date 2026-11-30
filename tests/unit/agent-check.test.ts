@@ -180,3 +180,12 @@ describe("trait labels", () => {
     expect(run("Built an Excel model as a team player", { baseline: "Built an Excel model" })).toContainEqual({ type: "self_praise", text: "team player" });
   });
 });
+
+describe("section headings (peer review F8)", () => {
+  it("test_standard_headings_are_not_new_names", async () => {
+    const { check } = await import("@/lib/agent/check");
+    const source = "Casey Rowan\nSKILLS\nExcel, SQL\nCertified Public Accountant (CPA), 2024";
+    const findings = check({ candidate: "Casey Rowan\nCERTIFICATIONS\nCertified Public Accountant (CPA), 2024\nSKILLS\nExcel, SQL", source });
+    expect(findings.filter((f) => f.type === "new_name")).toEqual([]);
+  });
+});

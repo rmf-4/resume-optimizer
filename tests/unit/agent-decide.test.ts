@@ -110,11 +110,14 @@ describe("REQ-AG-10 / REQ-AG-11 forced hand-offs", () => {
   });
 
   it("test_missing_credential_blocks_apply", () => {
-    const withCredential = [...musts(8, 9), req("CPA license", { kind: "credential" })];
-    const r = decide({ requirements: withCredential, warnings: [] });
+    // A credential with no stated minimum still goes to a person (REQ-AG-11)...
+    const r = decide({ requirements: [...musts(8, 9), req("Bachelor's degree in finance", { kind: "credential" })], warnings: [] });
     expect(r.coverage).toBe(0.8);
     expect(r.decision).toBe("needs_human");
-    expect(r.reasons.join(" ")).toContain("CPA license");
+    expect(r.reasons.join(" ")).toContain("Bachelor's degree in finance");
+    // ...but a required licence is a hard requirement: the agent skips on its own (change #5).
+    const lic = decide({ requirements: [...musts(8, 9), req("CPA license", { kind: "credential" })], warnings: [] });
+    expect(lic.decision).toBe("skip");
 
     const low = decide({ requirements: [...musts(2, 9), req("CPA license", { kind: "credential" })], warnings: [] });
     expect(low.decision).toBe("skip");
@@ -255,5 +258,53 @@ describe("decide run", () => {
     const out = await runDecide(injected, simulatedModel);
     expect(out.ok && out.result.decision).toBe("needs_human");
     expect(out.ok && out.result.warnings[0].kind).toBe("injection");
+  });
+});
+
+describe("change #5: unmet hard requirements (peer review F1, F2)", () => {
+  it("test_unmet_minimum_years_or_level_skips_however_high_the_rest_scores", () => {
+    for (const q of ["5+ years of experience in financial analysis", "Advanced SQL, including window functions, query optimization and stored procedures", "At least three years in FP&A"]) {
+      const r = decide({ requirements: [...musts(4, 4), req(q)], warnings: [] });
+      expect(r.coverage).toBe(0.8);
+      expect(r.decision).toBe("skip");
+      expect(r.reasons.join(" ")).toContain(q);
+    }
+  });
+  it("test_met_or_softened_minimums_do_not", () => {
+    const met = decide({ requirements: [...musts(4, 4), req("5+ years of experience in financial analysis", { evidence: ["2018 - Present"] })], warnings: [] });
+    expect(met.decision).toBe("apply");
+    const soft = decide({ requirements: [...musts(4, 4), req("3+ years in finance or equivalent experience")], warnings: [] });
+    expect(soft.decision).toBe("apply");
+    const plain = decide({ requirements: [...musts(4, 4), req("Experience with variance reports")], warnings: [] });
+    expect(plain.decision).toBe("apply");
+  });
+  it("test_warnings_still_go_to_a_person_first", () => {
+    const r = decide({ requirements: [...musts(4, 4), req("5+ years of experience")], warnings: [{ kind: "scam", input: "posting", quote: "send your SSN" }] });
+    expect(r.decision).toBe("needs_human");
+  });
+  it("test_not_a_posting_says_so", () => {
+    expect(decide({ requirements: [], warnings: [] }).reasons.join(" ")).toContain("doesn't look like a job posting");
+  });
+});
+
+describe("change #5: years are checked against the résumé's own dates", () => {
+  const now = new Date("2026-11-30");
+  it("test_resume_years_unions_date_ranges", async () => {
+    const { resumeYears, minimumYears } = await import("@/lib/agent/decide");
+    expect(resumeYears("Analyst | June 2023 to present\nIntern | Summer 2022", now)).toBeCloseTo(3.4, 1);
+    expect(resumeYears("A | 2019 - 2022\nB | 2021 – Present", now)).toBeCloseTo(7.8, 1);
+    expect(minimumYears("5+ years of experience in financial analysis")).toBe(5);
+    expect(minimumYears("3-5 years of payroll")).toBe(3);
+    expect(minimumYears("at least three years in FP&A")).toBe(3);
+    expect(minimumYears("Advanced SQL")).toBeNull();
+  });
+  it("test_a_missing_quote_cannot_skip_someone_whose_dates_show_enough_years", () => {
+    const q = req("2+ years of professional experience in FP&A");
+    expect(decide({ requirements: [...musts(4, 4), q], warnings: [], years: 4.5 }).decision).toBe("apply");
+    expect(decide({ requirements: [...musts(4, 4), q], warnings: [], years: 1.5 }).decision).toBe("skip");
+  });
+  it("test_or_ability_to_learn_softens", () => {
+    const r = req("Deep familiarity with the Risk teams, or an ability to learn them quickly");
+    expect(decide({ requirements: [...musts(4, 4), r], warnings: [] }).decision).toBe("apply");
   });
 });

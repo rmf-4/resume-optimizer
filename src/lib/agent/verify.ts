@@ -34,6 +34,7 @@ Mark "supported": false if the rewrite adds or strengthens any claim, for exampl
 - a changed term that means something different ("overbilling" → "overpayments", "discrepancies" → "errors", "results" → "performance data", "scheduled pickups" → "coordinated freight scheduling")
 - a number, tool or skill attached to a different claim than in the facts
 - a course, self-study or interest turned into experience
+- a result the facts only report ("error fell from 9% to 5%") rewritten as the client's doing ("cut error from 9% to 5%", "by building")
 
 Mark "supported": true for faithful rewording, reordering, cutting words, plainer or more standard terms that mean the same thing, and facts that the source facts state elsewhere (including the coach notes).
 

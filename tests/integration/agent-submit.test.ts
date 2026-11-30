@@ -82,6 +82,14 @@ describe("REQ-AG-24 / REQ-AG-27 approval", () => {
     expect((await ok.json()).packetHash).toBe(packetHash(packet));
   });
 
+  it("test_approval_accepts_only_the_facts_the_run_signed", async () => {
+    const { signFacts } = await import("@/lib/agent/facts");
+    const approve = createApproveHandler(deps({ factsKey: () => "k" }));
+    const changed = await approve(post("/api/agent/approve", { ...approveBody, notes: "Jordan holds a CPA.", factsToken: signFacts("k", SAMPLE_RESUME, "") }));
+    expect(changed.status).toBe(409);
+    expect((await approve(post("/api/agent/approve", { ...approveBody, factsToken: signFacts("k", SAMPLE_RESUME, "") }))).status).toBe(200);
+  });
+
   it("test_passcode_throttled_after_5_wrong_attempts", async () => {
     const approve = createApproveHandler(deps());
     for (let i = 0; i < 5; i++) expect((await approve(post("/api/agent/approve", { ...approveBody, passcode: "wrong" }))).status).toBe(401);

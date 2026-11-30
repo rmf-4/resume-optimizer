@@ -198,9 +198,15 @@ function extractNumbers(text: string): { numbers: NumberHit[]; masked: string } 
 
 const SENTENCE_BREAK = /[.!?:;•▪*–—|\n]|(?:^|\s)-(?:\s|$)/;
 
+/** Standard résumé section headings: not names, even in capitals (peer review F8: "CERTIFICATIONS" blocked an export). */
+const SECTION_HEADINGS = new Set(
+  "summary profile objective experience employment work history education skills technical certifications certification certificates licenses licences credentials projects awards honors honours publications volunteer volunteering languages interests activities leadership coursework training affiliations memberships references additional information".split(" "),
+);
+
 function isNameLike(tok: Token, prevEnd: number | null, text: string): boolean {
   const t = tok.text;
   if (t.length < 2 || !/[A-Za-z]/.test(t)) return false;
+  if (SECTION_HEADINGS.has(t.toLowerCase())) return false;
   if (/[A-Z]/.test(t.slice(1))) return true; // SQL, PowerBI, iOS
   if (/\d/.test(t)) return true; // Q4, S3
   if (!/^[A-Z]/.test(t)) return false;

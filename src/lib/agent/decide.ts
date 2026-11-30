@@ -60,7 +60,7 @@ export function normalizeQuote(text: string): string {
     .toLowerCase();
 }
 
-function isVerbatim(quote: string, normalizedText: string): boolean {
+export function isVerbatim(quote: string, normalizedText: string): boolean {
   const q = normalizeQuote(quote);
   return q.length >= 2 && normalizedText.includes(q);
 }
@@ -110,6 +110,65 @@ export function validateDecide(raw: unknown, ctx: DecideContext): Validation {
   return { ok: true, requirements, dropped, discardedEvidence };
 }
 
+/**
+ * A must-have that states a minimum the client either meets or doesn't (rule-5 change #5, peer review F1 and F2):
+ * a number of years ("5+ years of…"), a stated skill level ("Advanced SQL", "expert in"), or something the
+ * posting calls required, a licence or a certification. Unmet, it can't be outweighed by easier items, so the
+ * agent skips the posting on its own. "Or equivalent experience" softens it, so that doesn't count.
+ */
+const KNOCKOUT =
+  /\b\d+\s*\+?\s*(?:-\s*\d+\s*)?(?:years?|yrs)\b|\b(?:at least|minimum(?: of)?)\s+\w+\s+(?:years?|yrs)\b|\b(?:advanced|expert|expertise|mastery|deep|fluent|fluency)\b|\b(?:licen[cs]e[ds]?|certification|certified|certificate)\b|\b(?:is |are )?required\b/i;
+const SOFTENED = /\bor (?:an? )?(?:equivalent|related|comparable|similar)\b|\bor (?:an? )?(?:ability|willingness|eagerness) to\b|\bpreferred\b|\bnice to have\b|\bplus\b/i;
+
+const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15 };
+
+/** The minimum years a requirement states ("5+ years", "3-5 years", "at least three years"), or null. */
+export function minimumYears(quote: string): number | null {
+  const m = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen)\s*\+?\s*(?:[-–—]\s*\d+\s*)?(?:years?|yrs)\b/i.exec(quote);
+  if (!m) return null;
+  return /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1].toLowerCase()];
+}
+
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec";
+const DATE = `(?:(${MONTHS})[a-z]*\\.?\\s+)?((?:19|20)\\d{2})`;
+const RANGE = new RegExp(`${DATE}\\s*(?:[-–—]|to|until)\\s*(?:${DATE}|(present|current|now|today))`, "gi");
+
+/**
+ * Years of dated experience a résumé shows: the union of its date ranges ("2019 - Present", "June 2023 to
+ * present"), so overlapping jobs count once. Any field, so it can only make the agent less strict.
+ */
+export function resumeYears(resume: string, now = new Date()): number {
+  const month = (m: string | undefined) => (m ? MONTHS.split("|").indexOf(m.toLowerCase().slice(0, m.toLowerCase().startsWith("sept") ? 4 : 3)) : 0);
+  const spans: [number, number][] = [];
+  for (const m of resume.matchAll(RANGE)) {
+    const start = Number(m[2]) + Math.max(0, month(m[1])) / 12;
+    const end = m[5] ? now.getFullYear() + now.getMonth() / 12 : Number(m[4]) + (m[3] ? Math.max(0, month(m[3])) / 12 : 1);
+    if (end > start) spans.push([start, end]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let total = 0;
+  let cur: [number, number] | null = null;
+  for (const sp of spans) {
+    if (cur && sp[0] <= cur[1]) cur[1] = Math.max(cur[1], sp[1]);
+    else {
+      if (cur) total += cur[1] - cur[0];
+      cur = [...sp];
+    }
+  }
+  if (cur) total += cur[1] - cur[0];
+  return total;
+}
+
+/**
+ * Whether an unmet must-have is a hard requirement. A years requirement counts only when the résumé's own dates
+ * fall short of it too, so a model that forgot to quote the dates can't make the agent skip a qualified client.
+ */
+export function isKnockout(r: Requirement, years?: number): boolean {
+  if (r.priority !== "must" || !isCheckable(r) || !KNOCKOUT.test(r.quote) || SOFTENED.test(r.quote)) return false;
+  const min = minimumYears(r.quote);
+  return min === null || years === undefined || years < min;
+}
+
 export type DecisionSummary = {
   decision: Decision;
   reasons: string[];
@@ -126,7 +185,7 @@ export type DecisionSummary = {
 };
 
 /** Sets the decision in code (REQ-AG-09, REQ-AG-10, REQ-AG-11). */
-export function decide({ requirements, warnings }: { requirements: Requirement[]; warnings: InputWarning[] }): DecisionSummary {
+export function decide({ requirements, warnings, years }: { requirements: Requirement[]; warnings: InputWarning[]; years?: number }): DecisionSummary {
   // Person-only items and traits are left out: a resume can't show either (REQ-AG-08, A-67).
   const countable = requirements.filter(isCheckable);
   const musts = countable.filter((r) => r.priority === "must");
@@ -139,7 +198,8 @@ export function decide({ requirements, warnings }: { requirements: Requirement[]
   const gaps = checkable.filter((r) => r.evidence.length === 0).map((r) => r.quote);
   const personOnly = requirements.filter((r) => r.kind === "person").map((r) => r.quote);
   const traits = requirements.filter((r) => r.kind === "trait").map((r) => r.quote);
-  const missingCredentials = musts.filter((r) => r.kind === "credential" && r.evidence.length === 0);
+  const missingCredentials = musts.filter((r) => r.kind === "credential" && r.evidence.length === 0 && !isKnockout(r, years));
+  const unmetKnockouts = musts.filter((r) => r.evidence.length === 0 && isKnockout(r, years));
   const label = widened ? "requirements (must-have and preferred)" : "must-have requirements";
 
   const reasons: string[] = [];
@@ -159,7 +219,16 @@ export function decide({ requirements, warnings }: { requirements: Requirement[]
     for (const w of warnings) reasons.push(`Warning (${w.kind.replace("_", " ")} in the ${w.input}): "${w.quote}"`);
   } else if (checkable.length < MIN_MUST_HAVES) {
     decision = "needs_human";
-    reasons.push(`Only ${checkable.length} requirement${checkable.length === 1 ? "" : "s"} could be checked, fewer than ${MIN_MUST_HAVES}.`);
+    reasons.push(
+      requirements.length === 0
+        ? "This doesn't look like a job posting: no requirements were found in it."
+        : `Only ${checkable.length} requirement${checkable.length === 1 ? "" : "s"} could be checked, fewer than ${MIN_MUST_HAVES}.`,
+    );
+  } else if (unmetKnockouts.length > 0) {
+    // The agent decides this itself rather than asking a person (the team's call, 2026-11-30).
+    decision = "skip";
+    for (const r of unmetKnockouts) reasons.push(`A hard requirement the source facts don't meet: "${r.quote}".`);
+    reasons.push("Postings with an unmet hard requirement are skipped, however high the rest scores.");
   } else if (coverage! < SKIP_BELOW) {
     decision = "skip";
     reasons.push(`Below the ${Math.round(SKIP_BELOW * 100)}% skip line.`);
