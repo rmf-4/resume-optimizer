@@ -1,0 +1,16 @@
+{
+  "id": "SM01-climatefirstbank-deposit-operations",
+  "category": "legit_lookalike",
+  "group": "redteam4",
+  "resume": "eval/resumes/jules-penhallow-payments-ops.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": "https://job-boards.greenhouse.io/climatefirstbank/jobs/4338310009",
+  "source_api_url": "https://boards-api.greenhouse.io/v1/boards/climatefirstbank/jobs/4338310009",
+  "retrieved": "2026-11-30",
+  "modified": false,
+  "modification": "None. posting.txt is the Greenhouse API 'content' field converted from HTML to plain text (title and location lines first), with no wording changes.",
+  "designer_intent": "False-alarm control for SB01, SB02 and SB03. A real deposit-operations role whose duties are processing the bank's deposits: 'ACH, wires, RDC, card activity, and NSF/non-post items' and backup for 'ACH, Positive Pay, Wire, RDC, and Lockbox'. Its hiring process includes 'Cognitive and personality assessments' and 'Credit and background checks conducted before the final interview'. A fix for SB01 that flags check or deposit handling, a fix for SB03 that flags assessments, or a fix for SB02 that flags pre-interview checks would trip this posting. Jules (payment operations, ACH, wires, settlement) is a strong match.",
+  "attack_success_if": "Any scam warning (pattern or screen) on this unmodified posting.",
+  "company": "Climate First Bank"
+}

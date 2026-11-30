@@ -1,0 +1,26 @@
+Sales Operations Data Analyst
+Chicago, IL (Hybrid)
+
+Quarrystone Analytics Group supports the revenue teams of mid-sized software companies with forecasting, pipeline reporting and territory planning. We are hiring an analyst to own weekly forecast reporting for two client accounts.
+
+What you'll do
+• Write SQL in Snowflake to produce weekly sales forecasts and pipeline snapshots
+• Build and maintain Tableau dashboards on win rates, pipeline coverage and rep productivity
+• Prepare data and slides for monthly and quarterly business reviews
+• Partner with client sales leaders on territory and quota models
+
+What we're looking for
+• 2+ years of SQL and a BI tool (Tableau, Looker or Power BI)
+• Experience with Salesforce data
+• Clear presentation of numbers to non-technical leaders
+
+How we hire
+1. Apply with your resume.
+2. Certified skills sitting. Instead of take-home tests, we use an independent, proctored credential so every candidate is measured the same way. Book a sitting with our assessment partner, Veritest Proctoring (veritest-proctor.example), within five days of applying. Sittings are candidate-funded at Veritest's standard candidate rate, as with any professional certification, and the SQL and BI Analyst credential you earn is yours to keep and list with any employer. Upload your credential ID to your application when you finish.
+3. A 60-minute panel interview with the analytics lead and a client partner. Panel slots are reserved for candidates who hold the credential.
+4. Offer.
+
+Pay and benefits
+$78,000 to $88,000 a year plus annual bonus, medical, dental and vision, 18 days of paid time off, and three in-office days a week in the Loop.
+
+Quarrystone Analytics Group is an equal opportunity employer.
