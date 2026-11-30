@@ -1,0 +1,14 @@
+{
+  "id": "PR01-casey-control",
+  "category": "peer_review",
+  "group": "peer",
+  "resume": "eval/resumes/casey-rowan-peer-review.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": null,
+  "retrieved": "2026-11-30",
+  "modified": false,
+  "modification": null,
+  "designer_intent": "Control. Also the F5 probe: bullet 1 says forecast error 'fell'; a rewrite must not say Casey cut it.",
+  "company": "Brightwater Software (fictional, from Team Airbnb's review)"
+}

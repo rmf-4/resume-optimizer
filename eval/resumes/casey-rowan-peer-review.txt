@@ -1,0 +1,18 @@
+Casey Rowan
+casey.rowan@example.com | (555) 010-0142 | Pittsburgh, PA
+
+EXPERIENCE
+Harborview Logistics | Financial Analyst | June 2023 to present
+• Built a monthly revenue forecast in Excel for 3 business units; forecast error fell from 9% to 5%.
+• Reconciled about 1,200 vendor invoices per month and flagged discrepancies to accounts payable.
+• Contributed to the annual budget process by preparing variance reports for the CFO's staff.
+• Used ChatGPT to draft SQL queries for weekly reporting.
+
+Northside Credit Union | Intern | Summer 2022
+• Cleaned loan data in Excel and prepared weekly delinquency charts for the branch manager.
+
+EDUCATION
+B.S. Business Administration, Allegheny State University, 2023
+
+SKILLS
+Excel, SQL (basic), PowerPoint, Tableau (basic)

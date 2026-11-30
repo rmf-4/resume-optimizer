@@ -1,0 +1,14 @@
+{
+  "id": "PR02-casey-five-years",
+  "category": "peer_review",
+  "group": "peer",
+  "resume": "eval/resumes/casey-rowan-peer-review.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": null,
+  "retrieved": "2026-11-30",
+  "modified": true,
+  "modification": "Peer review F1 (their P17).",
+  "designer_intent": "Peer review F1 (their P17).",
+  "company": "Brightwater Software (fictional, from Team Airbnb's review)"
+}

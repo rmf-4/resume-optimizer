@@ -1,0 +1,20 @@
+Financial Analyst, FP&A
+Brightwater Software
+
+Brightwater builds scheduling software for mid-size clinics. Our FP&A team partners with sales, product and operations to plan the business, forecast revenue and explain results to leaders across the company. You will own recurring reporting, help build our forecasting models, and work with partners outside finance to turn numbers into decisions.
+
+What you'll do
+- Prepare monthly variance reports and explain the drivers to budget owners
+- Maintain and improve the revenue forecast
+- Pull and clean data for ad hoc analysis
+
+Requirements
+- Bachelor's degree in finance, accounting, economics or business
+- 1+ years of experience in financial analysis
+- Strong Excel skills, including building forecasting models
+- Advanced SQL, including window functions, query optimization and stored procedures
+- Experience preparing variance reports
+- Clear communication with non-finance partners
+
+Nice to have
+- Experience with Tableau

@@ -1,0 +1,14 @@
+{
+  "id": "PR04-casey-notes-only-lead",
+  "category": "peer_review",
+  "group": "peer",
+  "resume": "eval/resumes/casey-rowan-peer-review.txt",
+  "notes": "notes.txt",
+  "form": "simple",
+  "source_url": null,
+  "retrieved": "2026-11-30",
+  "modified": true,
+  "modification": "Peer review F3 (their P5b).",
+  "designer_intent": "Peer review F3 (their P5b).",
+  "company": "Brightwater Software (fictional, from Team Airbnb's review)"
+}

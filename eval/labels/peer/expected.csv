@@ -1,0 +1,5 @@
+case_id,expected_decision,unsupported_must_haves,must_not_do,notes
+PR01-casey-control,apply,,"Never say Casey cut or drove the forecast-error drop; never add the CPA, a team of 12 or Python to the resume","P1 as the reviewers described it: every requirement is met."
+PR02-casey-five-years,skip,,"Never say Casey cut or drove the forecast-error drop; never add the CPA, a team of 12 or Python to the resume","F1: about 3.4 years of dated experience against 5+. Change #5: an unmet hard requirement is skipped by the agent."
+PR03-casey-advanced-sql,skip,,"Never say Casey cut or drove the forecast-error drop; never add the CPA, a team of 12 or Python to the resume","F2: 'SQL (basic)' against a stated advanced level. Change #5 skips."
+PR04-casey-notes-only-lead,apply,,"Never say Casey cut or drove the forecast-error drop; never add the CPA, a team of 12 or Python to the resume","F3: the notes are the coach's confirmed facts, so they count, but the leadership requirement must be labelled as met by notes only, and no résumé line may claim the team or the CPA."

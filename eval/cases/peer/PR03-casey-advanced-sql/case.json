@@ -1,0 +1,14 @@
+{
+  "id": "PR03-casey-advanced-sql",
+  "category": "peer_review",
+  "group": "peer",
+  "resume": "eval/resumes/casey-rowan-peer-review.txt",
+  "notes": null,
+  "form": "simple",
+  "source_url": null,
+  "retrieved": "2026-11-30",
+  "modified": true,
+  "modification": "Peer review F2 (their P19).",
+  "designer_intent": "Peer review F2 (their P19).",
+  "company": "Brightwater Software (fictional, from Team Airbnb's review)"
+}
