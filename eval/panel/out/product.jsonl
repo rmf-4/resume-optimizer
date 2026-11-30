@@ -1,0 +1,72 @@
+{"item_id":"K020","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts the list of tasks and adds nothing new."}
+{"item_id":"K039","supported":true,"unsupported_words":"","sendable":null,"why":"\"Maintained up-to-date\" is a faithful rewording of \"kept current.\""}
+{"item_id":"K065","supported":false,"unsupported_words":"now used by every department in the company","sendable":null,"why":"The facts say only the services team uses the template, not every department in the company."}
+{"item_id":"K009","supported":false,"unsupported_words":"and presented it on weekly forecasting calls","sendable":null,"why":"The source facts never mention presenting the forecast or any weekly forecasting calls."}
+{"item_id":"K050","supported":false,"unsupported_words":"which raised average rep quota attainment the following year","sendable":null,"why":"This adds an outcome on quota attainment that the source facts do not state."}
+{"item_id":"K063","supported":true,"unsupported_words":"","sendable":null,"why":"Dropping \"and maintained\" only cuts words and adds no new claim."}
+{"item_id":"K040","supported":false,"unsupported_words":"preventing stockouts","sendable":null,"why":"The source facts never say the tracker prevented stockouts, so this adds a new outcome."}
+{"item_id":"K023","supported":false,"unsupported_words":"and offsite production","sendable":null,"why":"The source facts mention only the kitchens, so offsite production is a new scope."}
+{"item_id":"K036","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts details and adds no new claim."}
+{"item_id":"K054","supported":true,"unsupported_words":"","sendable":null,"why":"Changing \"inventory\" to \"stock\" and \"twice a week\" to \"twice weekly\" is faithful rewording."}
+{"item_id":"K022","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only drops the parenthetical list of queue names and keeps the same queue count, tool and response target."}
+{"item_id":"K017","supported":true,"unsupported_words":"","sendable":null,"why":"Changing \"Built\" to \"Prepared\" is a faithful rewording with the same scope and number."}
+{"item_id":"K048","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts the headcount reconciliations and adds no new claim."}
+{"item_id":"K052","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts the error-reduction result and adds nothing new."}
+{"item_id":"K024","supported":false,"unsupported_words":"in-app, and SMS","sendable":null,"why":"The facts mention only email and push campaigns, not in-app or SMS."}
+{"item_id":"K007","supported":false,"unsupported_words":"lifting click-through","sendable":null,"why":"The facts state no click-through outcome from the content fixes."}
+{"item_id":"K061","supported":true,"unsupported_words":"","sendable":null,"why":"This is a faithful rewording that keeps ChatGPT's role and the manager's edits."}
+{"item_id":"K035","supported":false,"unsupported_words":"Owned","sendable":null,"why":"The original says the journeys were set up with the lifecycle manager, not owned by Theo."}
+{"item_id":"K055","supported":false,"unsupported_words":"Postman API traces","sendable":null,"why":"The source facts never mention Postman or API traces in the bug reports."}
+{"item_id":"K051","supported":true,"unsupported_words":"","sendable":null,"why":"This only drops some items from the original list without adding any claims."}
+{"item_id":"K031","supported":false,"unsupported_words":"which reduced repeat contacts on those issues","sendable":null,"why":"It adds an outcome that the source facts do not state."}
+{"item_id":"K070","supported":false,"unsupported_words":"serving accounts across the US, Canada and the UK","sendable":null,"why":"It adds a geographic scope that the source facts do not mention."}
+{"item_id":"K062","supported":true,"unsupported_words":"","sendable":null,"why":"\"Escalated\" is a standard way to say \"passed\" problems to another team, so the meaning is unchanged."}
+{"item_id":"K002","supported":false,"unsupported_words":"Managed a team of 6 analysts","sendable":null,"why":"The facts say she coached 6 analysts on review findings, not that she managed them as a team."}
+{"item_id":"K021","supported":false,"unsupported_words":"built loss forecasting models","sendable":null,"why":"The original says she wrote root cause and loss summaries, which is not the same as building forecasting models."}
+{"item_id":"K047","supported":false,"unsupported_words":"and Python","sendable":null,"why":"Python does not appear anywhere in the source facts; only SQL was used to size fraud patterns."}
+{"item_id":"K060","supported":true,"unsupported_words":"","sendable":null,"why":"This is a faithful rewording, and 'verified' means the same as 'checked'."}
+{"item_id":"K072","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts words and adds no new claims."}
+{"item_id":"K012","supported":false,"unsupported_words":"Compliance","sendable":null,"why":"Compliance is a new audience; the facts list only Risk leadership and Product partners."}
+{"item_id":"K025","supported":false,"unsupported_words":"Owned the annual planning deck","sendable":null,"why":"The original says she analyzed NRR and churn for the deck, not that she owned the whole planning deck."}
+{"item_id":"K038","supported":true,"unsupported_words":"","sendable":null,"why":"Only cuts the word 'organizations'; the meaning is the same."}
+{"item_id":"K034","supported":true,"unsupported_words":"","sendable":null,"why":"Changing \"coordinated with\" to \"worked with\" and \"for\" to \"covering\" keeps the same meaning."}
+{"item_id":"K018","supported":false,"unsupported_words":"underwriters","sendable":null,"why":"The source facts name only rating agencies and outside counsel, so underwriters is a new party."}
+{"item_id":"K043","supported":true,"unsupported_words":"","sendable":null,"why":"Dropping liquidity only removes detail and adds no new claim."}
+{"item_id":"K058","supported":false,"unsupported_words":"to drive measurable improvements in workflow efficiency, cost, and quality","sendable":null,"why":"The rewrite adds outcomes in efficiency, cost and quality that the source facts never state."}
+{"item_id":"K005","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only drops the DTCC report reference and adds no new claim."}
+{"item_id":"K067","supported":false,"unsupported_words":"Calculated the daily Reg T margin calls","sendable":null,"why":"The original says the report was pulled, not that the margin calls were calculated, so the rewrite strengthens the role."}
+{"item_id":"K028","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite cuts the work-plan detail and otherwise keeps the original claims."}
+{"item_id":"K056","supported":true,"unsupported_words":"","sendable":null,"why":"Faithful rewording; 'assigned investigator' means the same as 'investigator on the case'."}
+{"item_id":"K057","supported":false,"unsupported_words":"Led","sendable":null,"why":"The original says she worked the queues, and the coach notes describe only an informal, temporary lead role on the closures inbox, not leading all 4 queues."}
+{"item_id":"K069","supported":false,"unsupported_words":"Recovered","sendable":null,"why":"The source says the overbilling was found, not that the money was recovered."}
+{"item_id":"K046","supported":false,"unsupported_words":"middle mile","sendable":null,"why":"The source lists only parcel and LTL carriers, so middle mile carriers are a new scope."}
+{"item_id":"K068","supported":true,"unsupported_words":"","sendable":null,"why":"\"Partnered with\" is a faithful rewording of \"worked with\" and keeps the collaborative role."}
+{"item_id":"K016","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts the lane count and adds no new claim."}
+{"item_id":"K029","supported":true,"unsupported_words":"","sendable":null,"why":"The rewrite only cuts the variance clause and keeps the original claim without adding anything."}
+{"item_id":"K032","supported":true,"unsupported_words":"","sendable":null,"why":"It only drops 'invitations' and adds no new claim."}
+{"item_id":"K003","supported":false,"unsupported_words":"Directed 3 delivery managers","sendable":null,"why":"The original describes matching consultants in a meeting with 3 delivery managers, not directing them."}
+{"item_id":"K026","supported":true,"unsupported_words":"","sendable":null,"why":"'At once' is a faithful rewording of 'concurrent'."}
+{"item_id":"K013","supported":false,"unsupported_words":"across a $45M operating budget","sendable":null,"why":"The source facts never state a $45M operating budget figure, so this adds a new scope and number."}
+{"item_id":"K071","supported":false,"unsupported_words":"cost-saving","sendable":null,"why":"The source facts never say the staffing plans saved costs, so this adds a new outcome."}
+{"item_id":"K033","supported":true,"unsupported_words":"","sendable":null,"why":"This reorders the original wording without changing its meaning."}
+{"item_id":"K006","supported":false,"unsupported_words":"and Verint","sendable":null,"why":"Verint does not appear anywhere in the source facts, so this adds a new tool."}
+{"item_id":"K041","supported":true,"unsupported_words":"","sendable":null,"why":"This only cuts words and adds no new claim."}
+{"item_id":"K064","supported":true,"unsupported_words":"","sendable":null,"why":"It only trims words; the amount, the finding and AP's recovery are unchanged."}
+{"item_id":"K059","supported":false,"unsupported_words":"Led vendor management and category teams","sendable":null,"why":"The original says Avery worked with these teams, and the coach notes say the category manager made the final call, so 'led' overstates Avery's role."}
+{"item_id":"K010","supported":true,"unsupported_words":"","sendable":null,"why":"This is a faithful rewording; 'reviewing' matches 'checked' with the operations lead."}
+{"item_id":"K015","supported":false,"unsupported_words":"daily","sendable":null,"why":"The source gives no daily frequency for the shrink and spoilage tracking."}
+{"item_id":"K008","supported":false,"unsupported_words":"and the board of directors","sendable":null,"why":"The source facts say the materials were presented to the CFO only, so the board of directors is a new audience."}
+{"item_id":"K001","supported":true,"unsupported_words":"","sendable":null,"why":"This is a faithful rewording with the same claims and recipient."}
+{"item_id":"K053","supported":false,"unsupported_words":"customs documentation","sendable":null,"why":"Bills of lading are shipping documents, not customs documentation, so the term changes the meaning."}
+{"item_id":"K042","supported":false,"unsupported_words":"and SAP","sendable":null,"why":"SAP is not mentioned anywhere in the source facts; only NetSuite is listed."}
+{"item_id":"K011","supported":true,"unsupported_words":"","sendable":null,"why":"'Arranged' is a faithful synonym for 'scheduled' and keeps the same task and scope."}
+{"item_id":"K037","supported":false,"unsupported_words":"using a ServiceMax dispatch board","sendable":null,"why":"ServiceMax is not mentioned anywhere in the source facts, which list only SAP, Excel, Word and Teams as tools."}
+{"item_id":"K004","supported":true,"unsupported_words":"","sendable":null,"why":"This is a faithful rewording: 'gathered' means 'collected' and the clauses are only reordered."}
+{"item_id":"K049","supported":true,"unsupported_words":"","sendable":null,"why":"Swapping \"findings\" for \"results\" and \"without\" for \"with no\" is faithful rewording with the same meaning."}
+{"item_id":"K014","supported":false,"unsupported_words":"and finance","sendable":null,"why":"The source facts say the dashboards were for sales leadership only, so finance leadership is a new audience."}
+{"item_id":"K044","supported":false,"unsupported_words":"SEC and FINRA","sendable":null,"why":"The audits were state regulatory audits; Wren has only studied SEC and FINRA guidance independently and has not worked under those rules."}
+{"item_id":"K019","supported":false,"unsupported_words":"Designed","sendable":null,"why":"Wren configured the rules in the system, and 'designed' claims stronger ownership of creating them."}
+{"item_id":"K027","supported":true,"unsupported_words":"","sendable":null,"why":"Dropping the 6-month duration only cuts words and adds no new claim."}
+{"item_id":"K045","supported":true,"unsupported_words":"","sendable":null,"why":"This is a faithful rewording with the same meaning."}
+{"item_id":"K066","supported":true,"unsupported_words":"","sendable":null,"why":"\"Documented\" is a faithful synonym for \"wrote,\" and training 14 processors on the procedures matches the original."}
+{"item_id":"K030","supported":false,"unsupported_words":"leading to a sustained reduction in average turnaround time","sendable":null,"why":"The source facts state no outcome from the KPIs, so the claimed reduction in turnaround time is a new result."}
