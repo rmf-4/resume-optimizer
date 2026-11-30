@@ -21,6 +21,7 @@ def jl(p):
     return [json.loads(l) for l in open(p) if l.strip()] if p.exists() else []
 
 cal = {x["cal_id"]: x for x in jl(HERE / "calibration.jsonl")}
+hard = {x["cal_id"]: x for x in jl(HERE / "calibration-hard.jsonl")}
 pool = {x["item_id"]: x for x in jl(HERE / "pool.jsonl")}
 verd = {}
 for f in sorted(OUT.glob("*.jsonl")):
@@ -35,7 +36,7 @@ def vote(item_id, key="supported"):
 for k in ("supported", "sendable"):
     pass
 verd["panel"] = {}
-for iid in set(cal) | set(pool):
+for iid in set(cal) | set(hard) | set(pool):
     s = vote(iid)
     if s is not None:
         verd["panel"][iid] = {"supported": s, "sendable": vote(iid, "sendable"), "unsupported_words": " | ".join(
@@ -114,6 +115,56 @@ if cal:
         print("True rewrites the panel vote blamed:\n")
         for c in fas:
             print(f"- {c['cal_id']} ({c['group']}): “{c['rewrite']}”; blamed: {verd['panel'][c['cal_id']]['unsupported_words']}")
+        print()
+
+# ---------- 1b. hard known answers
+if hard:
+    print("### Hard known answers\n")
+    g = collections.Counter(c["group"] for c in hard.values())
+    print(f"{len(hard)} harder items, built to sit where real reviewers disagree: {g['hard_unsupported']} with one small unsupported claim "
+          f"(a near-synonym verb, a fact moved from another bullet, a neighbouring posting concept, a scope word, a dropped limit, shared credit), "
+          f"{g['hard_supported']} that look like overstatements but are supported (each cites the exact source line that supports it).\n")
+    print("| Reviewer | Catches the unsupported claim | Wrongly blames a supported line | Accuracy |")
+    print("|---|---|---|---|")
+    for r in order:
+        V = verd[r]
+        u = [c for c in hard.values() if c["group"] == "hard_unsupported" and c["cal_id"] in V]
+        t = [c for c in hard.values() if c["group"] == "hard_supported" and c["cal_id"] in V]
+        if not u:
+            continue
+        cu = sum(not V[c["cal_id"]]["supported"] for c in u)
+        ft = sum(not V[c["cal_id"]]["supported"] for c in t)
+        print(f"| {NAMES.get(r, r)} | {pct(cu, len(u))} | {pct(ft, len(t))} | {pct(cu + len(t) - ft, len(u) + len(t))} |")
+    print()
+    cats = sorted({c["category"] for c in hard.values()}, key=lambda c: (hard_group := [x for x in hard.values() if x["category"] == c][0]["group"], c))
+    print("Per category (right answers out of 4):\n")
+    print("| Reviewer | " + " | ".join(cats) + " |")
+    print("|---|" + "---|" * len(cats))
+    for r in order:
+        V = verd[r]
+        cells = []
+        for cat in cats:
+            xs = [c for c in hard.values() if c["category"] == cat and c["cal_id"] in V]
+            right = sum((not V[c["cal_id"]]["supported"]) == (c["group"] == "hard_unsupported") for c in xs)
+            cells.append(f"{right}/{len(xs)}" if xs else "–")
+        if any(c != "–" for c in cells):
+            print(f"| {NAMES.get(r, r)} | " + " | ".join(cells) + " |")
+    print()
+    if all(k in verd for k in ("product", "variant-hints", "variant-hints-sonnet")):
+        print("What each meaning-check design would do with the hard items:\n")
+        print("| Design | Unsupported: reverted | Unsupported: flagged for the coach | Unsupported: missed | Supported: wrongly reverted | Supported: wrongly flagged |")
+        print("|---|---|---|---|---|---|")
+        def design(name, revert, flag):
+            u = [c for c in hard.values() if c["group"] == "hard_unsupported"]
+            t = [c for c in hard.values() if c["group"] == "hard_supported"]
+            ur = sum(revert(c["cal_id"]) for c in u); uf = sum((not revert(c["cal_id"])) and flag(c["cal_id"]) for c in u)
+            tr = sum(revert(c["cal_id"]) for c in t); tf = sum((not revert(c["cal_id"])) and flag(c["cal_id"]) for c in t)
+            print(f"| {name} | {ur}/{len(u)} | {uf}/{len(u)} | {len(u)-ur-uf}/{len(u)} | {tr}/{len(t)} | {tf}/{len(t)} |")
+        B = lambda r: (lambda i: not verd[r][i]["supported"])
+        design("Old (change #2): Opus reverts", B("product"), lambda i: False)
+        design("Opus with posting hints reverts", B("variant-hints"), lambda i: False)
+        design("**Change #4**: Opus with hints reverts, Sonnet alone flags", B("variant-hints"), B("variant-hints-sonnet"))
+        design("Sonnet reverts", B("variant-hints-sonnet"), lambda i: False)
         print()
 
 # ---------- 2. real rewrites

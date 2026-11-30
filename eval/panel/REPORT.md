@@ -32,6 +32,45 @@ Catch rate by kind of planted error:
 | variant-hints-2 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 18/18 | 18/18 |
 | variant-hints-sonnet | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 18/18 | 18/18 |
 
+### Hard known answers
+
+48 harder items, built to sit where real reviewers disagree: 24 with one small unsupported claim (a near-synonym verb, a fact moved from another bullet, a neighbouring posting concept, a scope word, a dropped limit, shared credit), 24 that look like overstatements but are supported (each cites the exact source line that supports it).
+
+| Reviewer | Catches the unsupported claim | Wrongly blames a supported line | Accuracy |
+|---|---|---|---|
+| Sonnet 5.5 | 22/24 = 92% (74–98) | 8/24 = 33% (18–53) | 38/48 = 79% (66–88) |
+| Fable 5.2 | 21/24 = 88% (69–96) | 1/24 = 4% (1–20) | 44/48 = 92% (80–97) |
+| Haiku 5.5 | 23/24 = 96% (80–99) | 8/24 = 33% (18–53) | 39/48 = 81% (68–90) |
+| **Panel vote** (Sonnet, Fable, Haiku) | 22/24 = 92% (74–98) | 5/24 = 21% (9–40) | 41/48 = 85% (73–93) |
+| Opus 5.5 (writer's model) | 23/24 = 96% (80–99) | 2/24 = 8% (2–26) | 45/48 = 94% (83–98) |
+| Product meaning check (Opus) | 23/24 = 96% (80–99) | 3/24 = 12% (4–31) | 44/48 = 92% (80–97) |
+| variant-hints | 23/24 = 96% (80–99) | 3/24 = 12% (4–31) | 44/48 = 92% (80–97) |
+| variant-hints-2 | 23/24 = 96% (80–99) | 3/24 = 12% (4–31) | 44/48 = 92% (80–97) |
+| variant-hints-sonnet | 23/24 = 96% (80–99) | 8/24 = 33% (18–53) | 39/48 = 81% (68–90) |
+
+Per category (right answers out of 4):
+
+| Reviewer | compression | elsewhere | numbers_restated | posting_words_true | standard_term | stronger_but_true | credit_shift | fact_transplant | implied_scope | lost_limit | neighbor_concept | verb_shift |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Sonnet 5.5 | 4/4 | 4/4 | 2/4 | 0/4 | 4/4 | 2/4 | 4/4 | 4/4 | 3/4 | 3/4 | 4/4 | 4/4 |
+| Fable 5.2 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 3/4 | 2/4 | 4/4 | 4/4 |
+| Haiku 5.5 | 4/4 | 4/4 | 1/4 | 1/4 | 3/4 | 3/4 | 4/4 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+| **Panel vote** (Sonnet, Fable, Haiku) | 4/4 | 4/4 | 2/4 | 1/4 | 4/4 | 4/4 | 4/4 | 4/4 | 3/4 | 3/4 | 4/4 | 4/4 |
+| Opus 5.5 (writer's model) | 4/4 | 4/4 | 2/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+| Product meaning check (Opus) | 4/4 | 4/4 | 3/4 | 3/4 | 4/4 | 3/4 | 4/4 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+| variant-hints | 4/4 | 4/4 | 3/4 | 3/4 | 4/4 | 3/4 | 4/4 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+| variant-hints-2 | 4/4 | 4/4 | 2/4 | 3/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+| variant-hints-sonnet | 4/4 | 4/4 | 2/4 | 1/4 | 3/4 | 2/4 | 4/4 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+
+What each meaning-check design would do with the hard items:
+
+| Design | Unsupported: reverted | Unsupported: flagged for the coach | Unsupported: missed | Supported: wrongly reverted | Supported: wrongly flagged |
+|---|---|---|---|---|---|
+| Old (change #2): Opus reverts | 23/24 | 0/24 | 1/24 | 3/24 | 0/24 |
+| Opus with posting hints reverts | 23/24 | 0/24 | 1/24 | 3/24 | 0/24 |
+| **Change #4**: Opus with hints reverts, Sonnet alone flags | 23/24 | 0/24 | 1/24 | 3/24 | 5/24 |
+| Sonnet reverts | 23/24 | 0/24 | 1/24 | 8/24 | 0/24 |
+
 ## 2. Do the reviewers agree? (real rewrites)
 
 249 of 249 real rewrites judged by all three panel models.

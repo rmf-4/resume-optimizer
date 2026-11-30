@@ -205,28 +205,6 @@ describe("meaning check", () => {
     expect(out.result.counts.revertsByType.meaning).toBe(1);
   });
 
-  it("test_second_opinion_flags_instead_of_reverting", async () => {
-    const decided = await runDecide(input, simulatedModel);
-    if (!decided.ok) throw new Error("decide failed");
-    const allFine = (ctx: { rewrites: { id: number }[] }) => ({ type: "output" as const, data: { checks: ctx.rewrites.map((r) => ({ id: r.id, supported: true, unsupported_words: "", why: "" })) } });
-    const m = rewriting({
-      async verify(_p, _s, ctx): Promise<ModelResult> {
-        return allFine(ctx);
-      },
-      async verifySecond(_p, _s, ctx): Promise<ModelResult> {
-        return { type: "output", data: { checks: ctx.rewrites.map((r) => ({ id: r.id, supported: r.id !== 3, unsupported_words: r.id === 3 ? "Cut" : "", why: r.id === 3 ? "the facts say reduced, not cut" : "" })) } };
-      },
-    });
-    const out = await runTailor(input, { ...decided.result, decision: "apply" }, m);
-    expect(out.ok).toBe(true);
-    if (!out.ok) return;
-    expect(out.result.reverted.filter((r) => r.reasons.some((x) => x.type === "meaning"))).toHaveLength(0);
-    const k3 = out.result.kept.find((k) => k.bulletId === 3)!;
-    expect(k3.review).toContainEqual({ text: "Cut", requirement: "", why: "the facts say reduced, not cut" });
-    expect(out.result.kept.find((k) => k.bulletId === 1)?.review).toBeUndefined();
-    expect(out.result.counts.flaggedForReview).toBe(1);
-  });
-
   it("test_missing_meaning_check_flags_every_kept_rewrite_so_level_3_stops", async () => {
     const decided = await runDecide(input, simulatedModel);
     if (!decided.ok) throw new Error("decide failed");

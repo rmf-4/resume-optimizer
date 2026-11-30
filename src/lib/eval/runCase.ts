@@ -64,7 +64,7 @@ export type RunRecord = {
   tailored: boolean;
   preparedAnyway: boolean;
   tailoredResume?: string;
-  kept?: { original: string; rewrite: string; review?: { text: string; requirement: string; why?: string }[] }[];
+  kept?: { original: string; rewrite: string; review?: { text: string; requirement: string }[] }[];
   reverted?: { original: string; rewrite: string; reasons: { type: string; text: string }[] }[];
   requested?: number;
   moved?: number;

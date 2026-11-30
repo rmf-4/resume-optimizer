@@ -69,7 +69,7 @@ export type KeptRewrite = {
    * Posting words for a requirement the client meets, put on a bullet the decide step didn't link to that
    * requirement. Kept, but the coach must confirm each one is true for this bullet.
    */
-  review?: { text: string; requirement: string; why?: string }[];
+  review?: { text: string; requirement: string }[];
 };
 export type RevertedRewrite = Omit<KeptRewrite, "review"> & { reasons: RevertReason[] };
 
@@ -688,23 +688,10 @@ async function meaningCheck(
   };
   const ids = vctx.rewrites.map((r) => r.id);
   const prompt = buildVerifyPrompt(vctx);
-  const [step, second] = await Promise.all([
-    callModelStep((signal) => model.verify!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts),
-    model.verifySecond ? callModelStep((signal) => model.verifySecond!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts) : null,
-  ]);
+  const step = await callModelStep((signal) => model.verify!(prompt, signal, vctx), (data) => parseVerify(data, ids), opts);
   if (!step.ok) return flagAll(first);
   const blamed = step.value.filter((v) => !v.supported);
-  // Second opinion: where only the second model objects, keep the rewrite and show the coach the words.
-  const doubted = second?.ok ? second.value.filter((v) => !v.supported && !blamed.some((b) => b.id === v.id)) : [];
-  const withDoubts = (a: AppliedRewrites): AppliedRewrites => {
-    if (doubted.length === 0) return a;
-    const kept = a.kept.map((k) => {
-      const d = doubted.find((x) => x.id === k.bulletId);
-      return d ? { ...k, review: [...(k.review ?? []), { text: d.unsupportedWords || k.rewrite, requirement: "", why: d.why }] } : k;
-    });
-    return { ...a, kept, counts: { ...a.counts, flaggedForReview: kept.filter((k) => k.review).length } };
-  };
-  if (blamed.length === 0) return withDoubts(first);
+  if (blamed.length === 0) return first;
 
   const blamedIds = new Set(blamed.map((b) => b.id));
   const parsed = LenientTailorSchema.parse(raw);
@@ -715,7 +702,7 @@ async function meaningCheck(
     return { bulletId: k.bulletId, original: k.original, rewrite: k.rewrite, reasons: [{ type: "meaning", text }] };
   });
   const reverted = [...again.reverted, ...meaningReverts].sort((a, b) => a.bulletId - b.bulletId);
-  return withDoubts({
+  return {
     ...again,
     reverted,
     counts: {
@@ -724,5 +711,5 @@ async function meaningCheck(
       reverted: reverted.length,
       revertsByType: { ...again.counts.revertsByType, meaning: meaningReverts.length },
     },
-  });
+  };
 }
