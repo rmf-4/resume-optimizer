@@ -8,7 +8,11 @@ import { redactContacts } from "@/lib/agent/redact";
 import { loadCase } from "@/lib/eval/runCase";
 
 const root = process.cwd();
-const runs = process.argv.slice(2).length ? process.argv.slice(2) : ["v2-locked", "v2-final", "v3-redteam2"];
+// --dir <folder> writes somewhere other than eval/panel (for example eval/panel/v5); other arguments are run labels.
+const argv = process.argv.slice(2);
+const dirArg = argv.indexOf("--dir") >= 0 ? argv[argv.indexOf("--dir") + 1] : "eval/panel";
+const named = argv.filter((a, i) => a !== "--dir" && argv[i - 1] !== "--dir");
+const runs = named.length ? named : ["v2-locked", "v2-final", "v3-redteam2"];
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -42,7 +46,8 @@ function parseCsv(text: string): string[][] {
 }
 
 const caseDirs = new Map<string, string>();
-for (const set of ["locked", "final", "redteam2", "dev"]) {
+for (const set of readdirSync(path.join(root, "eval", "cases"))) {
+  if (!existsSync(path.join(root, "eval", "cases", set)) || set.includes(".")) continue;
   for (const d of readdirSync(path.join(root, "eval", "cases", set), { withFileTypes: true })) {
     if (d.isDirectory()) caseDirs.set(d.name, set);
   }
@@ -81,7 +86,7 @@ for (const run of runs) {
   take("reverted.csv", "reverted");
 }
 
-const panel = path.join(root, "eval", "panel");
+const panel = path.join(root, dirArg);
 if (!existsSync(panel)) mkdirSync(panel, { recursive: true });
 writeFileSync(path.join(panel, "pool.jsonl"), out.map((o) => JSON.stringify(o)).join("\n") + "\n");
 writeFileSync(path.join(panel, "sources.json"), JSON.stringify(sources, null, 1) + "\n");

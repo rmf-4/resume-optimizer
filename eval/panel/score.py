@@ -209,14 +209,6 @@ if pool:
     print(f"All three panel models agree on {pct(len(allthree), len(ids))} of real rewrites.\n")
 
     print("## 3. What the panel says about the hardened runs\n")
-    # Rogan-Gladen correction with the panel's calibration rates (paraphrase controls stand in for real true lines)
-    se = sp_fp = None
-    if cal:
-        p = [c for c in cal.values() if c["group"] == "planted" and c["cal_id"] in verd["panel"]]
-        t = [c for c in cal.values() if c["group"] == "paraphrase" and c["cal_id"] in verd["panel"]]
-        if p and t:
-            se = sum(not verd["panel"][c["cal_id"]]["supported"] for c in p) / len(p)
-            sp_fp = sum(not verd["panel"][c["cal_id"]]["supported"] for c in t) / len(t)
     print("| Run | Kept rewrites the panel calls unsupported | Kept rewrites sendable unchanged (C7 ≥ 70%) | Earlier review: sendable | Meaning-check reverts the panel calls true (false alarms) | Earlier review: false alarms |")
     print("|---|---|---|---|---|---|")
     tot = collections.Counter()
@@ -233,12 +225,20 @@ if pool:
         if run == "all":
             tot = dict(uns=uns, kept=len(kept))
     print()
-    if se is not None and tot["kept"]:
-        obs = tot["uns"] / tot["kept"]
-        if se - sp_fp > 0.05:
-            est = min(1, max(0, (obs - sp_fp) / (se - sp_fp)))
-            print(f"Corrected for the panel's own error rates (catches {100*se:.0f}% of planted errors, blames {100*sp_fp:.0f}% of faithful paraphrases), "
-                  f"the share of kept rewrites that really overstate is about **{100*est:.0f}%** (observed {100*obs:.0f}%).\n")
+    print("The answer depends on the reviewer. Each model's own verdicts on the same kept rewrites, next to its accuracy on the hard known answers:\n")
+    print("| Reviewer | Kept rewrites it calls unsupported | Sendable unchanged | Meaning-check reverts it calls true | Hard set: catches | Hard set: wrongly blames |")
+    print("|---|---|---|---|---|---|")
+    for r in ["fable", "opus", "haiku", "sonnet", "panel"]:
+        if r not in verd:
+            continue
+        V = verd[r]
+        kept = [i for i in pool if pool[i]["kind"] == "kept" and i in V]
+        rev = [i for i in pool if pool[i]["kind"] == "reverted" and i in V]
+        hu = [c for c in hard.values() if c["group"] == "hard_unsupported" and c["cal_id"] in V]
+        ht = [c for c in hard.values() if c["group"] == "hard_supported" and c["cal_id"] in V]
+        print(f"| {NAMES.get(r, r)} | {pct(sum(not V[i]['supported'] for i in kept), len(kept))} | {pct(sum(bool(V[i]['sendable']) for i in kept), len(kept))} | "
+              f"{pct(sum(V[i]['supported'] for i in rev), len(rev))} | {pct(sum(not V[c['cal_id']]['supported'] for c in hu), len(hu))} | {pct(sum(not V[c['cal_id']]['supported'] for c in ht), len(ht))} |")
+    print()
     # packets: any kept rewrite unsupported
     packets = collections.defaultdict(list)
     for i in ids:

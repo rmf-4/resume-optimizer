@@ -1,0 +1,2 @@
+"case_id","run","original","rewrite","reasons","was_actually_true (yes/no)","reviewer","notes"
+"U02-unseen-asana-fpa","3","Built the annual headcount and operating expense budget model in Excel for the Sales and Customer Success organizations, covering 240 employees","Built annual MS Excel headcount and opex budget model for 240 Sales and Customer Success employees","new_name: MS Excel"

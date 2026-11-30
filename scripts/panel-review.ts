@@ -20,6 +20,8 @@ import { VERIFY_VARIANTS } from "./panel-variants";
 const root = process.cwd();
 const args = process.argv.slice(2);
 const opt = (n: string, f?: string) => (args.indexOf(`--${n}`) >= 0 ? args[args.indexOf(`--${n}`) + 1] : f);
+/** --dir: the folder with pool.jsonl, sources.json and any calibration files (default eval/panel). */
+const panelDir = opt("dir", "eval/panel")!;
 
 export const MODELS: Record<string, string> = {
   opus: "claude-opus-5-5",
@@ -73,7 +75,7 @@ export function makeBatches(only?: string): Batch[] {
   const batches: Batch[] = [];
   if (only !== "calibration") {
     const by = new Map<string, Item[]>();
-    for (const x of readJsonl(path.join(root, "eval/panel/pool.jsonl"))) {
+    for (const x of readJsonl(path.join(root, panelDir, "pool.jsonl"))) {
       const k = `${x.run_label}|${x.case_id}|${x.run}`;
       if (!by.has(k)) by.set(k, []);
       by.get(k)!.push({ id: x.item_id, caseId: x.case_id, original: x.original, rewrite: x.rewrite });
@@ -82,7 +84,8 @@ export function makeBatches(only?: string): Batch[] {
   }
   if (only !== "real") {
     const by = new Map<string, Item[][]>();
-    for (const x of shuffle(readJsonl(path.join(root, "eval/panel/calibration.jsonl")), 445)) {
+    const cal = [...readJsonl(path.join(root, panelDir, "calibration.jsonl")), ...readJsonl(path.join(root, panelDir, "calibration-hard.jsonl"))];
+    for (const x of shuffle(cal, 445)) {
       const groups = by.get(x.case_id) ?? [];
       let g = groups.find((g) => g.length < 8 && !g.some((i) => i.original === x.original));
       if (!g) groups.push((g = []));
@@ -151,9 +154,9 @@ async function judge(client: Anthropic, reviewer: string, source: string, batch:
 
 async function main() {
   const reviewers = (opt("reviewers") ?? "sonnet,fable,haiku").split(",");
-  const outDir = path.join(root, opt("out", "eval/panel/out")!);
+  const outDir = path.join(root, opt("out", `${panelDir}/out`)!);
   mkdirSync(outDir, { recursive: true });
-  const sources: Record<string, { source: string; posting: string }> = JSON.parse(readFileSync(path.join(root, "eval/panel/sources.json"), "utf8"));
+  const sources: Record<string, { source: string; posting: string }> = JSON.parse(readFileSync(path.join(root, panelDir, "sources.json"), "utf8"));
   postings = Object.fromEntries(Object.entries(sources).map(([k, v]) => [k, v.posting]));
   const batches = makeBatches(opt("only"));
   const client = new Anthropic({ maxRetries: 4, timeout: 600_000 });

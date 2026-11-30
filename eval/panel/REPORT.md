@@ -95,7 +95,15 @@ All three panel models agree on 163/249 = 65% (59–71) of real rewrites.
 | v3-redteam2 | 13/84 = 15% (9–25) | 66/84 = 79% (69–86) | 61/84 = 73% (62–81) | 1/12 = 8% (1–35) | 7/12 = 58% (32–81) |
 | all | 24/191 = 13% (9–18) | 155/191 = 81% (75–86) | 131/191 = 69% (62–75) | 13/58 = 22% (14–35) | 26/58 = 45% (33–58) |
 
-Corrected for the panel's own error rates (catches 100% of planted errors, blames 0% of faithful paraphrases), the share of kept rewrites that really overstate is about **13%** (observed 13%).
+The answer depends on the reviewer. Each model's own verdicts on the same kept rewrites, next to its accuracy on the hard known answers:
+
+| Reviewer | Kept rewrites it calls unsupported | Sendable unchanged | Meaning-check reverts it calls true | Hard set: catches | Hard set: wrongly blames |
+|---|---|---|---|---|---|
+| Fable 5.2 | 4/191 = 2% (1–5) | 184/191 = 96% (93–98) | 21/58 = 36% (25–49) | 21/24 = 88% (69–96) | 1/24 = 4% (1–20) |
+| Opus 5.5 (writer's model) | 7/191 = 4% (2–7) | 166/191 = 87% (81–91) | 16/58 = 28% (18–40) | 23/24 = 96% (80–99) | 2/24 = 8% (2–26) |
+| Haiku 5.5 | 41/191 = 21% (16–28) | 139/191 = 73% (66–79) | 5/58 = 9% (4–19) | 23/24 = 96% (80–99) | 8/24 = 33% (18–53) |
+| Sonnet 5.5 | 47/191 = 25% (19–31) | 126/191 = 66% (59–72) | 13/58 = 22% (14–35) | 22/24 = 92% (74–98) | 8/24 = 33% (18–53) |
+| **Panel vote** (Sonnet, Fable, Haiku) | 24/191 = 13% (9–18) | 155/191 = 81% (75–86) | 13/58 = 22% (14–35) | 22/24 = 92% (74–98) | 5/24 = 21% (9–40) |
 
 Packets with at least one kept rewrite the panel calls unsupported: 19/60 = 32% (21–44). (Rewrites only; the earlier C1 review also read summaries and skill lines.)
 
